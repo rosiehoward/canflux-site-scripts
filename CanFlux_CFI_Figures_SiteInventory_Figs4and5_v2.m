@@ -513,7 +513,7 @@ fig = figure(101);
 clf(fig);
 set(fig, 'Color', 'w', 'Position', [100 100 1200 500]);
 
-% Create the stacked bar chart
+% Create stacked bar chart
 subplot(1,2,1);
 b = barh(categorical(T_sort.ecoSystems, T_sort.ecoSystems), allData, 'stacked', 'BarWidth', 0.8);
 % b = barh(categorical(T_sort.ecoSystems, T_sort.ecoSystems), allData, 'stacked', 'BarWidth', 0.8);
