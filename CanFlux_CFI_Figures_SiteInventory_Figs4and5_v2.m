@@ -1,4 +1,4 @@
-% CanFlux_CFI_Figures_v2.m
+% CanFlux_CFI_Figures_SiteInventory_Figs4and5_v2.m
 %
 % Largely based on createCAFluxSiteMap.m
 %
@@ -12,8 +12,8 @@
 %   2b. BASE data (on Ameriflux)
 %   2c. Processing (FLUXNET)
 %   3. Plotting for figure 4 (CFI): Flux site with Ameriflux/FLUXNET and active/inactive info
-%   4. Plotting for figure 5 (CFI): (a) Ecosystems type and reported operating status; (b) Data visibility and gas species coverage.
-
+%   4a. Plotting for figure 5 (CFI): (a) Ecosystems type and reported operating status; (b) Data visibility and gas species coverage.
+%   4b. Plotting for figure 5 (CFI): (b) Data visibility and gas species coverage.
 
 %% 0. Extract data from TSV file
 clear;
@@ -47,11 +47,12 @@ addpath(genpath(fpath));
 
 activeSitesCol = t.ActiveSite;
 
+% find sites that have not recorded active/inactive
 activeUnknown = isnan(activeSitesCol);
 n_activeUnknown = sum(activeUnknown) - 2;    % subtract 2 for the subheaders in column 1 (siteID)
 ind_activeUnknown = find(activeUnknown);     % includes indices for rows with subheaders in column 1 (siteID)
 ind = find(strcmp(t.AmerifluxSiteID,'Sites likely not registered on Ameriflux'));   % identify index dividing Ameriflux and non-Ameriflux sites in spreadsheet
-ind_remove = find(ind_activeUnknown == ind);
+ind_remove = ind_activeUnknown == ind;
 ind_activeUnknown(ind_remove) = [];
 ind_activeUnknown(1) = [];
 
@@ -64,29 +65,40 @@ n_inactiveSites = length(ind_inactiveSites);
 ind_nocoords = find(isnan(t.Latitude_degrees_));
 % ind_nocoords = find(isnan(t.Latitude_degrees_));
 
-% remove site listings if lat/lon doesn't exist (for all categories)
-common_values = intersect(ind_activeSites,ind_nocoords);
-for i = 1:length(common_values)
-    mask = (ind_activeSites ~= common_values(i));
-    ind_activeSites = ind_activeSites(mask);
-end
-n_activeSites_WithCoords = length(ind_activeSites);
+% find active sites with coords
+ind_activeSites_WithCoords = setdiff(ind_activeSites, ind_nocoords, 'stable');
+n_activeSites_WithCoords = length(ind_activeSites_WithCoords);
+
+% find inactive sites with coords
+ind_inactiveSites_WithCoords = setdiff(ind_inactiveSites, ind_nocoords, 'stable');
+n_inactiveSites_WithCoords = length(ind_inactiveSites_WithCoords);
+
+% find sites with active/inactive not recorded with coords
+ind_activeUnknown_WithCoords = setdiff(ind_activeUnknown, ind_nocoords, 'stable');
+n_activeUnknown_WithCoords = length(ind_activeUnknown_WithCoords);
 
 % remove site listings if lat/lon doesn't exist (for all categories)
-common_values = intersect(ind_inactiveSites,ind_nocoords);
-for i = 1:length(common_values)
-    mask = (ind_inactiveSites ~= common_values(i));
-    ind_inactiveSites = ind_inactiveSites(mask);
-end
-n_inactiveSites_WithCoords = length(ind_inactiveSites);
+% common_values = intersect(ind_activeSites,ind_nocoords);
+% for i = 1:length(common_values)
+%     mask = (ind_activeSites ~= common_values(i));
+%     ind_activeSites = ind_activeSites(mask);
+% end
+
+% % remove site listings if lat/lon doesn't exist (for all categories)
+% common_values = intersect(ind_inactiveSites,ind_nocoords);
+% for i = 1:length(common_values)
+%     mask = (ind_inactiveSites ~= common_values(i));
+%     ind_inactiveSites = ind_inactiveSites(mask);
+% end
+% n_inactiveSites_WithCoords = length(ind_inactiveSites);
 
 % remove site listings if lat/lon doesn't exist (for all categories)
-common_values = intersect(ind_activeUnknown,ind_nocoords);
-for i = 1:length(common_values)
-    mask = (ind_activeUnknown ~= common_values(i));
-    ind_activeUnknown = ind_activeUnknown(mask);
-end
-n_activeUnknown_WithCoords = length(ind_activeUnknown);
+% common_values = intersect(ind_activeUnknown,ind_nocoords);
+% for i = 1:length(common_values)
+%     mask = (ind_activeUnknown ~= common_values(i));
+%     ind_activeUnknown = ind_activeUnknown(mask);
+% end
+% n_activeUnknown_WithCoords = length(ind_activeUnknown);
 
 
 %% 2. Network, processing, and data (registered on Ameriflux/FLUXNET-processed/has data on Ameriflux)
@@ -103,6 +115,9 @@ n_nonAmeriflux = length(ind_nonAmeriflux);
 % check
 n_totalSites = n_Ameriflux + n_nonAmeriflux;
 
+ind_Ameriflux_WithCoords = find(~isnan(t.Latitude_degrees_(1:ind_divide-1)));   % same as ind_Ameriflux
+ind_nonAmeriflux_WithCoords = find(~isnan(t.Latitude_degrees_(ind_divide+1:a)));
+
 n_Ameriflux_WithCoords = length(find(~isnan(t.Latitude_degrees_(1:ind_divide-1))));
 n_nonAmeriflux_WithCoords = length(find(~isnan(t.Latitude_degrees_(ind_divide+1:a))));
 % check
@@ -115,7 +130,7 @@ n_nonAmeriflux_WithCoords = length(find(~isnan(t.Latitude_degrees_(ind_divide+1:
 ind_Ameriflux_BASE = find(~isnan(t.AmeriFluxBASEDataStart));
 n_Ameriflux_BASE = length(ind_Ameriflux_BASE);
 
-ind_Ameriflux_noBASE = find(isnan(t.AmeriFluxBASEDataStart(ind_Ameriflux)));
+ind_Ameriflux_noBASE = find(isnan(t.AmeriFluxBASEDataStart(1:ind_divide)));
 n_Ameriflux_noBASE = length(ind_Ameriflux_noBASE);
 % check
 % n_BASE_noBASE = n_Ameriflux_BASE + n_Ameriflux_noBASE;
@@ -127,7 +142,7 @@ n_Ameriflux_noBASE = length(ind_Ameriflux_noBASE);
 ind_Ameriflux_Fluxnet = find(~isnan(t.AmeriFluxFLUXNETDataStart));
 n_Ameriflux_Fluxnet = length(ind_Ameriflux_Fluxnet);
 
-ind_Ameriflux_noFluxnet = find(isnan(t.AmeriFluxFLUXNETDataStart(ind_Ameriflux)));
+ind_Ameriflux_noFluxnet = find(isnan(t.AmeriFluxFLUXNETDataStart(1:ind_divide)));
 n_Ameriflux_noFluxnet = length(ind_Ameriflux_noFluxnet);
 % check
 % n_Fluxnet_noFluxnet = n_Ameriflux_Fluxnet + n_Ameriflux_noFluxnet;
@@ -190,6 +205,7 @@ ax = axesm('lambert', ...
     'GColor', [0.8 0.8 0.8], ...
     'GLineStyle', ':');
 
+% WITH GRID
 % ax = axesm('lambert', ...
 %     'MapLatLimit', [41 81], ...
 %     'MapLonLimit', [-142 -52], ...
@@ -255,33 +271,34 @@ end
 % find intersection for Ameriflux sites + active
 
 % registered on Ameriflux + Fluxnet + INactive
-common_inds = intersect(ind_Ameriflux_Fluxnet,ind_inactiveSites);
-h6 = plotm(t.Latitude_degrees_(common_inds),t.Longitude_degrees_(common_inds),'o','MarkerSize',8,...
+common_inds6 = intersect(ind_Ameriflux_Fluxnet,ind_inactiveSites);
+h6 = plotm(t.Latitude_degrees_(common_inds6),t.Longitude_degrees_(common_inds6),'o','MarkerSize',8,...
     'MarkerEdgeColor',blue,'MarkerFaceColor','white','LineWidth',2.5);
+hold on;
 
 % registered on Ameriflux + Fluxnet + active
-common_inds = intersect(ind_Ameriflux_Fluxnet,ind_activeSites);
-h5 = plotm(t.Latitude_degrees_(common_inds),t.Longitude_degrees_(common_inds),'o','MarkerSize',8,...
+common_inds5 = intersect(ind_Ameriflux_Fluxnet,ind_activeSites);
+h5 = plotm(t.Latitude_degrees_(common_inds5),t.Longitude_degrees_(common_inds5),'o','MarkerSize',8,...
     'MarkerEdgeColor',black,'MarkerFaceColor',blue,'LineWidth',0.8);
 
 % registered on Ameriflux + NO Fluxnet + INactive
-common_inds = intersect(ind_Ameriflux_noFluxnet,ind_inactiveSites);
-h4 = plotm(t.Latitude_degrees_(common_inds),t.Longitude_degrees_(common_inds),'square','MarkerSize',8,...
+common_inds4 = intersect(ind_Ameriflux_noFluxnet,ind_inactiveSites);
+h4 = plotm(t.Latitude_degrees_(common_inds4),t.Longitude_degrees_(common_inds4),'square','MarkerSize',8,...
     'MarkerEdgeColor',green,'MarkerFaceColor','white','LineWidth',2);
 
 % registered on Ameriflux + NO Fluxnet + active
-common_inds = intersect(ind_Ameriflux_noFluxnet,ind_activeSites);
-h3 = plotm(t.Latitude_degrees_(common_inds),t.Longitude_degrees_(common_inds),'square','MarkerSize',8,...
+common_inds3 = intersect(ind_Ameriflux_noFluxnet,ind_activeSites);
+h3 = plotm(t.Latitude_degrees_(common_inds3),t.Longitude_degrees_(common_inds3),'square','MarkerSize',8,...
     'MarkerEdgeColor',black,'MarkerFaceColor',green,'LineWidth',0.8);
 
 % NOT registered on Ameriflux + INactive
-common_inds = intersect(ind_nonAmeriflux,ind_inactiveSites);
-h2 = plotm(t.Latitude_degrees_(common_inds),t.Longitude_degrees_(common_inds),'^','MarkerSize',8,...
+common_inds2 = intersect(ind_nonAmeriflux,ind_inactiveSites);
+h2 = plotm(t.Latitude_degrees_(common_inds2),t.Longitude_degrees_(common_inds2),'^','MarkerSize',8,...
     'MarkerEdgeColor','#FF8800','MarkerFaceColor','white','LineWidth',2);
 
 % NOT registered on Ameriflux + active
-common_inds = intersect(ind_nonAmeriflux,ind_activeSites);
-h1 = plotm(t.Latitude_degrees_(common_inds),t.Longitude_degrees_(common_inds),'^','MarkerSize',8,...
+common_inds1 = intersect(ind_nonAmeriflux,ind_activeSites);
+h1 = plotm(t.Latitude_degrees_(common_inds1),t.Longitude_degrees_(common_inds1),'^','MarkerSize',8,...
     'MarkerEdgeColor',black,'MarkerFaceColor','#FF8800','LineWidth',0.8);
 
 % legend and labels
@@ -334,20 +351,19 @@ set(gca, 'Visible', 'on', 'XTick', [], 'YTick', [], 'Box', 'on', 'LineWidth', 1.
 % set(gca, 'Visible', 'off');
 % title('Canadian Coordinates (Lambert Conformal Conic)', 'FontSize', 14, 'FontWeight', 'bold');
 
-saveplot = 0;   % 0 = no, 1 = yes
+save_fig4 = 0;   % 0 = no, 1 = yes
 
-if saveplot == 1
-    filetext = 'Fig4_CFI_CanadianFluxSites_Map_NoGrid';
-    saveplotpath = fullfile(fpath, 'SiteSummary','Full_proposal_Nov2026',filetext);
-    type = 'png';
-    im_res = 300;
-    str_save = ['print -d' type ' -r' num2str(im_res) ' ' saveplotpath '.' type];
-    eval(str_save);
+if save_fig4 == 1
+        filetext = 'Fig4_CFI_CanadianFluxSites_Map_NoGrid';
+        saveplotpath = fullfile(fpath, 'SiteSummary','Full_proposal_Nov2026',filetext);
+        type = 'png';
+        im_res = 300;
+        str_save = ['print -d' type ' -r' num2str(im_res) ' ' saveplotpath '.' type];
+        eval(str_save);
 end
 
-%% 4. (FIGURE 5) Find:
+%% 4a. (FIGURE 5) Find:
 %   (a) Ecosystems type and reported operating status;
-%   (b) Data visibility and gas species coverage.
 
 SiteVegetation = t.VegetationDescription_IGBP_;    % Ameriflux + self-reported
 SiteVegetationShort = t.VegetationAbbreviation_IGBP_;    % Ameriflux + self-reported
@@ -366,11 +382,11 @@ ind_ecoUnknown(1) = [];
 
 % remove empty cells (not reported and extra subheader rows), dealt with above
 classes(cellfun(@isempty,classes)) = [];
-classesShort(cellfun(@isempty,classesShort)) = [];
+classesShort(cellfun(@isempty,classesShort)) = [];  % use abbreviations
 
-percentVeg = NaN(length(classes),1);
-numPerClass = NaN(length(classes),1);
-classShortName = cell(length(classes),1);
+percentVeg = NaN(length(classesShort),1);
+numPerClass = NaN(length(classesShort),1);
+% classShortName = cell(length(classes),1);
 
 total = 0;
 for i = 1:length(classesShort)
@@ -378,9 +394,9 @@ for i = 1:length(classesShort)
     numPerClass(i) = length(find(strcmp(classShort,SiteVegetationShort)));
     percentVeg(i) = (numPerClass(i)/length(SiteVegetationShort))*100;
 
-    % get shortened class name
-    tmp = split(classes{i},':');
-    classShortName{i} = strcat(tmp{1},[' (' num2str(numPerClass(i)) ')']);
+    % % get shortened class name
+    % tmp = split(classes{i},':');
+    % classShortName{i} = strcat(tmp{1},[' (' num2str(numPerClass(i)) ')']);
 end
 
 n_ecoKnown = sum(numPerClass);
@@ -388,24 +404,25 @@ n_ecoKnown = sum(numPerClass);
 % n_total = n_ecoKnown + n_ecoUnknown;
 
 percentVeg_rounded = round(percentVeg);
-ecoSystems = {'Barren / sparse','Cropland','Shrubland','Deciduous forest','Evergreen needleleaf forest','Grassland','Mixed forest','Urban','Open water / lake','Wetland','Not recorded'}';
+ecoSystems = {'Barren / sparse','Cropland','Closed shrubland','Deciduous forest','Evergreen needleleaf forest','Grassland','Mixed forest','Open shrubland','Urban','Open water / lake','Wetland'}';
 mycolors = ["#8C1A66", "#D966B3", "#78AB30", "#C7E0A3", "#5B731F", "#B9E67D", "#954535", "#C19A6B",'#BEBEBE','#005B96']'; % combine shrublands or add colour!!
 % mycolors = ["#8C1A66", "#D966B3", "#78AB30", "#C7E0A3", "#5B731F", "#B9E67D", "#954535", "#C19A6B",'#005B96']'; % old, does not include URB (urban)
 
 % manually combine open and closed shrublands (for now)
-numPerClass(3) = numPerClass(3)+numPerClass(8);
-numPerClass(8) = [];
-classesShort{3} = 'SHR';
-classesShort(8,:) = [];
-
+% numPerClass(3) = numPerClass(3)+numPerClass(8);
+% numPerClass(8) = [];
+% classesShort{3} = 'SHR';
+% classesShort(8,:) = [];
 
 T = table(numPerClass,classesShort,ecoSystems);
 % T = table(numPerClass,classesShort,classShortName);%,mycolors);
 T_sort = sortrows(T,1,'descend');
 
-% add the "ecosystem not reported or known" row
-numPerClass(end+1) = n_ecoUnknown;
-classesShort{end+1} = 'NAN';
+% add the "ecosystem not reported or known" row AFTER sorting so it appears
+% at bottom of chart
+T_sort.numPerClass(end+1) = n_ecoUnknown;
+T_sort.classesShort{length(numPerClass)+1} = 'NAN';
+T_sort.ecoSystems{length(numPerClass)+1} = 'Not recorded';
 
 
 % WET
@@ -423,13 +440,18 @@ ind_CRO = find(strcmp('CRO',SiteVegetationShort));
 n_CRO_active = length(intersect(ind_CRO,ind_activeSites));
 n_CRO_inactive = length(intersect(ind_CRO,ind_inactiveSites));
 n_CRO_unknown = length(intersect(ind_CRO,ind_activeUnknown));
-% SHR = OSH + CSH
+% OSH
 ind_OSH = find(strcmp('OSH',SiteVegetationShort));
-ind_CSH = find(strcmp('CSH',SiteVegetationShort));
-ind_SHR = union(ind_OSH,ind_CSH);
-n_SHR_active = length(intersect(ind_SHR,ind_activeSites));
-n_SHR_inactive = length(intersect(ind_SHR,ind_inactiveSites));
-n_SHR_unknown = length(intersect(ind_SHR,ind_activeUnknown));
+n_OSH_active = length(intersect(ind_OSH,ind_activeSites));
+n_OSH_inactive = length(intersect(ind_OSH,ind_inactiveSites));
+n_OSH_unknown = length(intersect(ind_OSH,ind_activeUnknown));
+% % SHR = OSH + CSH
+% ind_OSH = find(strcmp('OSH',SiteVegetationShort));
+% ind_CSH = find(strcmp('CSH',SiteVegetationShort));
+% ind_SHR = union(ind_OSH,ind_CSH);
+% n_SHR_active = length(intersect(ind_SHR,ind_activeSites));
+% n_SHR_inactive = length(intersect(ind_SHR,ind_inactiveSites));
+% n_SHR_unknown = length(intersect(ind_SHR,ind_activeUnknown));
 % WAT
 ind_WAT = find(strcmp('WAT',SiteVegetationShort));
 n_WAT_active = length(intersect(ind_WAT,ind_activeSites));
@@ -460,6 +482,16 @@ ind_URB = find(strcmp('URB',SiteVegetationShort));
 n_URB_active = length(intersect(ind_URB,ind_activeSites));
 n_URB_inactive = length(intersect(ind_URB,ind_inactiveSites));
 n_URB_unknown = length(intersect(ind_URB,ind_activeUnknown));
+% CSH
+ind_CSH = find(strcmp('CSH',SiteVegetationShort));
+n_CSH_active = length(intersect(ind_CSH,ind_activeSites));
+n_CSH_inactive = length(intersect(ind_CSH,ind_inactiveSites));
+n_CSH_unknown = length(intersect(ind_CSH,ind_activeUnknown));
+% NAN
+ind_NAN = ind_ecoUnknown;
+n_NAN_active = length(intersect(ind_NAN,ind_activeSites));
+n_NAN_inactive = length(intersect(ind_NAN,ind_inactiveSites));
+n_NAN_unknown = length(intersect(ind_NAN,ind_activeUnknown));
 
 % each row makes up main category/bar: ecosystem
 % each column divides bar into segments based on:
@@ -467,20 +499,24 @@ n_URB_unknown = length(intersect(ind_URB,ind_activeUnknown));
 allData = [n_WET_active, n_WET_inactive, n_WET_unknown;
            n_ENF_active, n_ENF_inactive, n_ENF_unknown;
            n_CRO_active, n_CRO_inactive, n_CRO_unknown;
-           n_SHR_active, n_SHR_inactive, n_SHR_unknown;
+           n_OSH_active, n_OSH_inactive, n_OSH_unknown;
            n_WAT_active, n_WAT_inactive, n_WAT_unknown;
            n_GRA_active, n_GRA_inactive, n_GRA_unknown;
            n_DBF_active, n_DBF_inactive, n_DBF_unknown;
            n_MF_active, n_MF_inactive, n_MF_unknown;
            n_BSV_active, n_BSV_inactive, n_BSV_unknown;
-           n_URB_active, n_URB_inactive, n_URB_unknown];
+           n_URB_active, n_URB_inactive, n_URB_unknown;
+           n_CSH_active, n_CSH_inactive, n_CSH_unknown;
+           n_NAN_active, n_NAN_inactive, n_NAN_unknown];
 
 fig = figure(101);
 clf(fig);
-set(fig, 'Color', 'w', 'Position', [100 100 900 600]);
+set(fig, 'Color', 'w', 'Position', [100 100 1200 500]);
 
 % Create the stacked bar chart
+subplot(1,2,1);
 b = barh(categorical(T_sort.ecoSystems, T_sort.ecoSystems), allData, 'stacked', 'BarWidth', 0.8);
+% b = barh(categorical(T_sort.ecoSystems, T_sort.ecoSystems), allData, 'stacked', 'BarWidth', 0.8);
 
 % 4. Style each segment with custom colours
 colors = {'#005B96', '#78AB30', '#C19A6B'};
@@ -490,7 +526,7 @@ for k = 1:length(b)
     b(k).LineWidth = 1.2;
 end
 
-% 5. Add labels, grid, and legend
+% add labels, grid, and legend
 xlabel('Number of Flux Tower Sites', 'FontSize', 14); %, 'FontWeight', 'bold');
 title('(a) Ecosystem Type and Operating Status', 'FontSize', 16, 'FontWeight', 'bold');
 
@@ -499,8 +535,8 @@ set(gca, 'YDir', 'reverse');
 set(gca, 'YGrid', 'off', 'XGrid', 'on', 'Box', 'off');
 
 ax = gca;
-ax.FontSize = 14;              % Sets X-axis tick font size
-ax.YAxis.FontSize = 15;        % Increases category label font size independently
+ax.FontSize = 12;              % Sets X-axis tick font size
+% ax.YAxis.FontSize = 15;        % Increases category label font size independently
 % ax.YAxis.FontWeight = 'bold';  % Optional: makes category names bold
 
 % add numbers to bars
@@ -519,7 +555,202 @@ text(x_tips + 1.0, y_tips, string(T_sort.numPerClass), ...
 xlim([0, max(T_sort.numPerClass) * 1.12]);
 
 legend({'Active', 'Inactive', 'Status unknown'}, ...
-    'Location', 'southeast', ...
+    'Location', 'east', ...
     'Color', [0.98 0.98 0.98], ...
     'EdgeColor', [0.7 0.7 0.7], ...
-    'FontSize', 16);
+    'FontSize', 13);
+
+
+%% 4b. (FIGURE 5) Find:
+%   (b) Data visibility and gas species coverage.
+
+% gas species measurements: define data
+allFluxes = t.FluxesMeasured;
+
+tmp = [];
+for i = 1:length(allFluxes)
+    tmp1 = strrep(allFluxes{i},' ','');
+    tmp2 = split(tmp1,',');
+    % tmp3 = split(tmp2,'/');
+    tmp = [tmp; tmp2];
+end
+Fluxes = unique(tmp);
+
+CO2_str = 'CO2';
+FC_str = 'FC';
+CH4_str = 'CH4';
+FCH4_str = 'FCH4';
+N2O_str = 'N2O';
+O3_str = 'O3';
+
+ind_Flux_Any = find(~cellfun(@isempty,t.FluxesMeasured));   % sites with any flux measured
+
+% CO2
+ind_1 = contains(t.FluxesMeasured,CO2_str);   % indices of sites with flux named by CO2
+ind_2 = contains(t.FluxesMeasured,FC_str);     % indices of sites with flux named by FC
+ind_CO2 = ind_1 | ind_2;                % all indices with either 'CO2' or 'FC' denoting the flux
+numFC = sum(ind_CO2);                      % number of sites with CO2 measured
+
+% CH4
+ind_3 = contains(t.FluxesMeasured,CH4_str);   % indices of sites with flux named by CH4
+ind_4 = contains(t.FluxesMeasured,FCH4_str); % indices of sites with flux named by FCH4
+ind_CH4 = ind_3 | ind_4;              % all indices with either 'CH4' or 'FCH4' denoting the flux
+numFCH4 = sum(ind_CH4);                    % number of sites with CH4 measured
+
+% N2O
+ind_N2O = contains(t.FluxesMeasured,N2O_str);   % indices of sites with flux named by FN2O or N2O
+numFN2O = sum(ind_N2O);                         % number of sites with N2O measured
+
+%O3
+% so far all sites measuring O3 (=1) also measures FC, FCH4, H, LE
+ind_O3 = contains(t.FluxesMeasured,O3_str);   % indices of sites with flux named by FO3 or O3
+numFO3 = sum(ind_O3);                         % number of sites with O3 measured
+
+% find actual indices for each flux
+ind_array_CO2 = find(ind_CO2);             % array of actual indices for sites with CO2
+ind_array_CH4 = find(ind_CH4);             % array of actual indices for sites with CH4
+ind_array_N2O = find(ind_N2O);                    % array of actual indices for sites with N2O
+ind_array_O3 = find(ind_O3);                    % array of actual indices for sites with O3
+
+% find sites with ONLY CO2 and NOT CH4
+ind_CO2_only = []; 
+for i = 1:length(ind_array_CO2)
+    ind_val = ind_array_CO2(i);
+    if sum(ismember(ind_array_CH4,ind_val)) == 0
+        ind_CO2_only(i) = ind_val;
+    else
+        ind_CO2_only(i) = NaN;
+    end
+end
+numCO2_only = sum(~isnan(ind_CO2_only));
+ind_CO2_only = ind_CO2_only(~isnan(ind_CO2_only));
+ind_CO2_only = ind_CO2_only';
+
+% so far all sites that measure CH4 also measure CO2
+ind_Flux_CO2_CH4 = ind_CO2 & ind_CH4;
+ind_array_CO2_CH4 = find(ind_Flux_CO2_CH4);
+numFluxCO2_CH4 = sum(ind_Flux_CO2_CH4);
+
+ind_Flux_CO2_N2O = ind_CO2 & ind_N2O;
+ind_array_CO2_N2O = find(ind_Flux_CO2_N2O);
+numFluxCO2_N2O = sum(ind_Flux_CO2_N2O);
+
+ind_Flux_CO2_CH4_N2O = ind_CO2 & ind_CH4 & ind_N2O;
+ind_array_CO2_CH4_N2O = find(ind_Flux_CO2_CH4_N2O);
+numFluxCO2_CH4_N2O = sum(ind_Flux_CO2_CH4_N2O);
+
+% collate data and categories
+categories = {'Sites in inventory','Active','Registered with Ameriflux','Data on Ameriflux',...
+                'Data on Ameriflux processed using FLUXNET pipeline','Measuring CH4','Measuring N2O'};
+dataFrequencies = [n_totalSites, n_activeSites, n_Ameriflux, n_Ameriflux_BASE, n_Ameriflux_Fluxnet,...
+                    numFluxCO2_CH4, numFluxCO2_N2O];
+
+% fig = figure(102);
+% clf(fig);
+% set(fig, 'Color', 'w', 'Position', [100 100 900 600]);
+
+% create the bar chart
+n_statusKnown = n_activeSites + n_inactiveSites;
+activeLabel = ['Active (of ' num2str(n_statusKnown) ' with\newlineknown status)'];
+n_gasKnown = numCO2_only + numFluxCO2_CH4 + numFN2O;
+
+CH4Label = ['Measuring CH_4 (of ' num2str(n_gasKnown) ' \newlineknown fluxes measured)'];
+N2OLabel = ['Measuring N_2O (of ' num2str(n_gasKnown) ' \newlineknown fluxes measured)'];
+
+labels = {'Sites in inventory',activeLabel,...
+          'Registered\newlinewith Ameriflux',...
+          'Data on Ameriflux',...
+          'Data on Ameriflux\newlineprocessed using\newlineFLUXNET pipeline',...
+          CH4Label,...
+          N2OLabel};
+
+% add to figure from previous section
+subplot(1,2,2);
+b = barh(labels, dataFrequencies, 'BarWidth', 0.7);
+set(gca, 'YDir', 'reverse');
+yline(5.5, '--', 'Color', [0.3 0.3 0.3], 'LineWidth', 1.5);
+
+% style each segment with custom colours
+b.FaceColor = 'flat';
+b.EdgeColor = 'none';
+
+colors = [[1 31 75]./255;
+            [3 57 108]./255;
+            [0 91 150]./255;
+            [100 151 177]./255;
+            [179 205 224]./255;
+            [47 113 61]./255;
+            [62 150 81]./255];
+b.CData = colors;
+
+xtips = b.XEndPoints;
+ytips = b.YEndPoints;
+
+% colors = {'#005B96', '#78AB30', '#C19A6B'};
+% for k = 1:length(b)
+%     b(k).FaceColor = colors{k};
+%     b(k).EdgeColor = 'w';       % Clean white divider between segments
+%     b(k).LineWidth = 1.2;
+% end
+
+% add labels, grid, and legend
+xlabel('Number of Flux Tower Sites', 'FontSize', 14); %, 'FontWeight', 'bold');
+title('(b) Data visibility and gas species coverage', 'FontSize', 16, 'FontWeight', 'bold');
+
+grid on;
+set(gca, 'YDir', 'reverse');
+set(gca, 'YGrid', 'off', 'XGrid', 'on', 'Box', 'off');
+
+ax = gca;
+ax.FontSize = 12;              % Sets X-axis tick font size
+% ax.YAxis.FontSize = 15;        % Increases category label font size independently
+% ax.YAxis.FontWeight = 'bold';  % Optional: makes category names bold
+
+% add numbers to bars
+x_tips = b(end).YEndPoints;    % In barh, YEndPoints stores the horizontal tip coordinates
+y_tips = b(end).XEndPoints;    % In barh, XEndPoints stores the vertical bar positions
+
+text(x_tips + 1.0, y_tips, string(dataFrequencies), ...
+    'VerticalAlignment', 'middle', ...
+    'HorizontalAlignment', 'left', ...
+    'FontSize', 15, ...
+    'Color', [0.15 0.15 0.15]);
+    % 'FontWeight', 'bold', ...
+    % 'Color', [0.15 0.15 0.15]);
+
+% Add slight padding to X-axis so the rightmost total label isn't clipped
+xlim([0, 200]);
+xRight = max(xlim) * 0.98;
+
+% Top section label (aligned with top bar, y = 4)
+text(xRight, 3.5, 'Data visibility', ...
+    'HorizontalAlignment', 'right', ...
+    'VerticalAlignment', 'middle', ...
+    'FontWeight', 'bold', ...
+    'FontSize', 16, ...
+    'Color', [27 54 93]./255);
+
+% Bottom section label (aligned with bottom bar, y = 1)
+text(xRight, 6.5, 'Gas coverage', ...
+    'HorizontalAlignment', 'right', ...
+    'VerticalAlignment', 'middle', ...
+    'FontWeight', 'bold', ...
+    'FontSize', 16, ...
+    'Color', [27 94 58]./255);
+
+% legend({'Active', 'Inactive', 'Status unknown'}, ...
+%     'Location', 'southeast', ...
+%     'Color', [0.98 0.98 0.98], ...
+%     'EdgeColor', [0.7 0.7 0.7], ...
+%     'FontSize', 16);
+
+save_fig5 = 0;   % 0 = no, 1 = yes
+
+if save_fig5 == 1
+        filetext = 'Fig5_CFI_Ecosystem_Data_GasCoverage';
+        saveplotpath = fullfile(fpath, 'SiteSummary','Full_proposal_Nov2026',filetext);
+        type = 'png';
+        im_res = 300;
+        str_save = ['print -d' type ' -r' num2str(im_res) ' ' saveplotpath '.' type];
+        eval(str_save);
+end
