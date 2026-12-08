@@ -158,6 +158,7 @@ end
 % add labels, grid, and legend
 xlabel('% of survey respondents', 'FontSize', 14); %, 'FontWeight', 'bold');
 title(ax1,'(a) Perceived need and interest in CanFlux', 'FontSize', 15, 'FontWeight', 'bold');
+ax1.TitleHorizontalAlignment = 'left';
 
 ax = gca;
 ax.YAxis.FontSize = 12;
@@ -306,7 +307,7 @@ for k = 1:numel(plotLabels)
     if pct_user(k) == 0
         text(xOffset, b(2).XEndPoints(k), 'not offered to data users', ...
              'VerticalAlignment', 'middle', 'FontAngle', 'italic', ...
-             'Color', '#555555', 'FontSize', 9);
+             'Color', '#555555', 'FontSize', 10);
     else
         text(b(2).YEndPoints(k) + xOffset, b(2).XEndPoints(k), sprintf('%.0f%%', pct_user(k)), ...
              'VerticalAlignment', 'middle', 'FontSize', 9);
@@ -314,8 +315,10 @@ for k = 1:numel(plotLabels)
 end
 
 % add count labels at the end of each bar and format plot
-xlabel('% of survey respondents');
-title(sprintf('(b) Most useful CanFlux services for data collectors and users'),'FontSize',15,'FontWeight', 'bold');
+xlabel('% of survey respondents', 'FontSize', 14);
+title(ax2,sprintf('(b) Most useful CanFlux services for data collectors and users'),'FontSize',15,'FontWeight', 'bold');
+ax2.TitleHorizontalAlignment = 'left';
+
 % text(counts + max(counts)*0.015, 1:numel(counts), string(counts), 'VerticalAlignment', 'middle');
 % xlim([0, max(counts) * 1.12]);
 
@@ -332,17 +335,135 @@ ax.YAxis.FontSize = 12;
 % grid on;
 
 
-
-
-
 %% 1c. (FIGURE 6c) Current challenges.
 
 % data collectors
+categories_collector = {
+    'Lack of or inadequate instrumentation', ...
+    'Lack of travel funds', ...
+    'Lack of technical/maintenance staff', ...
+    'Lack of data scientists/processors', ...
+    'Data storage and management issues', ...
+    'Non-reproducible data processing methods', ...
+    'Hesitancy/distrust of data-sharing networks'
+};
+
+labels_collector = {
+    'Inadequate instrumentation', ...
+    'Lack of travel funds', ...
+    'Too few technical staff', ...
+    'Too few data scientists', ...
+    'Data storage / management', ...
+    'Non-reproducible processing', ...
+    'Distrust of networks'
+};
+
 challenges_dataCollector = t.WhatAreTheBiggestChallengesThatYouEncounterAsAFluxDataCollector;
 
 % data users
+categories_user = {
+    'Long wait times for data from collaborators', ...
+    'Non-standardized data across different locations/sites', ...
+    'Missing metadata/fundamental site information'
+};
+
+labels_user = {
+    'Long waits for data', ...
+    'Non-standardized data', ...
+    'Missing metadata'
+};
+
 challenges_dataUser = t.WhatChallengesDoYouGenerallyFaceOrAnticipateAsADataUser__select;
 
+% filter non-empty responses for both groups
+resp_collector = string(challenges_dataCollector(~cellfun(@isempty, challenges_dataCollector)));
+resp_user      = string(challenges_dataUser(~cellfun(@isempty, challenges_dataUser)));
+
+n_collector = numel(resp_collector);
+n_user      = numel(resp_user);
+
+% calculate percentages and sort EACH group independently (descending)
+pct_collector = zeros(numel(categories_collector), 1);
+for k = 1:numel(categories_collector)
+    pct_collector(k) = (sum(contains(resp_collector, categories_collector{k})) / n_collector) * 100;
+end
+[pct_collector, idxC] = sort(pct_collector, 'descend');
+labels_collector = labels_collector(idxC);
+
+pct_user = zeros(numel(categories_user), 1);
+for k = 1:numel(categories_user)
+    pct_user(k) = (sum(contains(resp_user, categories_user{k})) / n_user) * 100;
+end
+[pct_user, idxU] = sort(pct_user, 'descend');
+labels_user = labels_user(idxU);
+
+% stack Data Collectors on top of Data Users
+nC = numel(pct_collector);
+nU = numel(pct_user);
+all_pct    = [pct_collector; pct_user];
+all_labels = [labels_collector(:); labels_user(:)];
+
+% plot single horizontal bar chart with per-bar colors ('flat')
+% figure;
 
 % Bottom-right subplot: height = 0.45 (1.8x the top height)
 ax3 = subplot('Position', [0.57, 0.10, 0.38, 0.45]);
+
+b = barh(all_pct, 'FaceColor', 'flat', 'BarWidth', 0.7);
+b.CData(1:nC, :)       = repmat(validatecolor('#005B96'), nC, 1); % Dark Blue (Collectors)
+b.CData(nC+1:nC+nU, :) = repmat(validatecolor('#E67300'), nU, 1); % Darker Orange (Users)
+b.EdgeColor = 'w';
+
+% format y-axis labels and order so top bar is row 1
+ax = gca;
+yticks(1:(nC + nU));
+yticklabels(all_labels);
+ax.YDir = 'reverse';
+ax.YAxis.FontSize = 12;
+set(gca, 'YGrid', 'off', 'XGrid', 'on', 'Box', 'off');
+
+% draw horizontal black dashed divider line between Collectors and Users
+hold on;
+yline(nC + 0.5, '--k', 'LineWidth', 1.5);
+
+% add percentage labels at the end of every bar
+xOffset = 1.5;
+for k = 1:numel(all_pct)
+    text(all_pct(k) + xOffset, k, sprintf('%.0f%%', all_pct(k)), ...
+         'VerticalAlignment', 'middle', 'HorizontalAlignment', 'left', 'FontSize', 9);
+end
+
+% create legend with sample sizes using dummy patches
+h1 = patch(nan, nan, validatecolor('#005B96'), 'EdgeColor', 'w');
+h2 = patch(nan, nan, validatecolor('#E67300'), 'EdgeColor', 'w');
+
+legend([h1, h2], {sprintf('Data Collectors (n = %d)', n_collector), ...
+                  sprintf('Data Users (n = %d)', n_user)}, ...
+                            'Location', 'southoutside', ...
+                            'Orientation', 'horizontal', ...
+                            'FontSize',12);
+
+% % create legend with sample sizes using dummy square markers
+% h1 = plot(nan, nan, 's', 'MarkerFaceColor', '#005B96', 'MarkerEdgeColor', 'none', 'MarkerSize', 10);
+% h2 = plot(nan, nan, 's', 'MarkerFaceColor', '#E67300', 'MarkerEdgeColor', 'none', 'MarkerSize', 10);
+% legend([h1, h2], {sprintf('Data Collectors (n = %d)', n_collector), ...
+%                   sprintf('Data Users (n = %d)', n_user)}, ...
+%        'Location', 'southoutside', 'Orientation', 'horizontal');
+
+xlabel('% of survey respondents', 'FontSize', 14);
+title(ax3,'(c) Current challenges', 'FontSize', 15, 'FontWeight', 'bold');
+ax3.TitleHorizontalAlignment = 'left';
+xlim([0 100]);
+xticks(0:20:100);
+hold off;
+
+save_fig6 = 0;   % 0 = no, 1 = yes
+
+if save_fig6 == 1
+        filetext = 'Fig6_CFI_CanFluxSurveySummary';
+        saveplotpath = fullfile(fpath, 'SiteSummary','Full_proposal_Nov2026',filetext);
+        type = 'png';
+        im_res = 300;
+        str_save = ['print -d' type ' -r' num2str(im_res) ' ' saveplotpath '.' type];
+        eval(str_save);
+end

@@ -14,6 +14,7 @@
 %   3. Plotting for figure 4 (CFI): Flux site with Ameriflux/FLUXNET and active/inactive info
 %   4a. Plotting for figure 5 (CFI): (a) Ecosystems type and reported operating status; (b) Data visibility and gas species coverage.
 %   4b. Plotting for figure 5 (CFI): (b) Data visibility and gas species coverage.
+%   5. Write stats/data to columns for spreadsheet.
 
 %% 0. Extract data from TSV file
 clear;
@@ -27,15 +28,17 @@ fpath = '/Users/rosie/Documents/Micromet/CANFLUX_Database/Canadian_Flux_Sites/Ca
 % fname_10Feb2026 = 'Canadian-Flux-Sites_DownloadedFromGoogleSheet10Feb2026_NotIncludingProposedSites.tsv';   % Ameriflux + self-reported (not including proposed sites) -> presented on Can-Peat 2026 poster
 % fname_20Feb2026 = 'Canadian-Flux-Sites_DownloadedFromGoogleSheet20Feb2026_NotIncludingProposedSites.tsv';   % Ameriflux + self-reported (not including proposed sites) -> for CFI proposal
 
-fname_18Nov2026 = 'Canadian-Flux-Sites_DownloadedFromGoogleSheet18Nov2026_NotIncludingProposedSites.tsv';   % Ameriflux + self-reported (not including proposed sites) -> for CFI proposal
+fname_UseForCFI = 'Canadian-Flux-Sites_DownloadedFromGoogleSheet8Dec2026_UseForCFIProposal_NotIncludingProposedSites.tsv';
+
+% fname_18Nov2026 = 'Canadian-Flux-Sites_DownloadedFromGoogleSheet18Nov2026_NotIncludingProposedSites.tsv';   % Ameriflux + self-reported (not including proposed sites) -> for CFI proposal
 w = warning('off', 'MATLAB:table:ModifiedAndSavedVarnames');
-t = readtable(fullfile(fpath,fname_18Nov2026), "FileType","text",'Delimiter', '\t');                    % does not include proposed towers
+t = readtable(fullfile(fpath,fname_UseForCFI), "FileType","text",'Delimiter', '\t');                    % does not include proposed towers
 
 fname_ORIG_17Sept2025 = 'Canadian-Flux-Sites_17Sept2025_ORIG_forComparison.tsv';
 v = readtable(fullfile(fpath,fname_ORIG_17Sept2025), "FileType","text",'Delimiter', '\t');
 
-fname_18Nov2026_incProposedSites = 'Canadian-Flux-Sites_DownloadedFromGoogleSheet18Nov2026_IncludingProposedSites.tsv';
-x = readtable(fullfile(fpath,fname_18Nov2026_incProposedSites), "FileType","text",'Delimiter', '\t');   % includes proposed towers
+fname_incProposedSites = 'Canadian-Flux-Sites_DownloadedFromGoogleSheet8Dec2026_UseForCFIProposal_IncludingProposedSites.tsv';
+x = readtable(fullfile(fpath,fname_incProposedSites), "FileType","text",'Delimiter', '\t');   % includes proposed towers
 
 % fname_Baldocchi = 'CanadianSites_Baldocchi2025.csv';
 % t = readtable(fullfile(fpath,fname_Baldocchi),'Delimiter', ',');
@@ -114,6 +117,7 @@ n_Ameriflux = length(ind_Ameriflux);
 n_nonAmeriflux = length(ind_nonAmeriflux);
 % check
 n_totalSites = n_Ameriflux + n_nonAmeriflux;
+n_totalSites_withCoords = n_totalSites - (length(ind_nocoords) - 2);   % subtract extra 2 for header rows
 
 ind_Ameriflux_WithCoords = find(~isnan(t.Latitude_degrees_(1:ind_divide-1)));   % same as ind_Ameriflux
 ind_nonAmeriflux_WithCoords = find(~isnan(t.Latitude_degrees_(ind_divide+1:a)));
@@ -355,7 +359,7 @@ save_fig4 = 0;   % 0 = no, 1 = yes
 
 if save_fig4 == 1
         filetext = 'Fig4_CFI_CanadianFluxSites_Map_NoGrid';
-        saveplotpath = fullfile(fpath, 'SiteSummary','Full_proposal_Nov2026',filetext);
+        saveplotpath = fullfile(fpath, 'SiteSummary','Full_proposal_Dec2026',filetext);
         type = 'png';
         im_res = 300;
         str_save = ['print -d' type ' -r' num2str(im_res) ' ' saveplotpath '.' type];
@@ -493,11 +497,12 @@ n_NAN_active = length(intersect(ind_NAN,ind_activeSites));
 n_NAN_inactive = length(intersect(ind_NAN,ind_inactiveSites));
 n_NAN_unknown = length(intersect(ind_NAN,ind_activeUnknown));
 
+% ****CHECK ORDER!!!****
 % each row makes up main category/bar: ecosystem
 % each column divides bar into segments based on:
 % Active, Inactive, Unknown
-allData = [n_WET_active, n_WET_inactive, n_WET_unknown;
-           n_ENF_active, n_ENF_inactive, n_ENF_unknown;
+allData = [n_ENF_active, n_ENF_inactive, n_ENF_unknown;
+           n_WET_active, n_WET_inactive, n_WET_unknown;
            n_CRO_active, n_CRO_inactive, n_CRO_unknown;
            n_OSH_active, n_OSH_inactive, n_OSH_unknown;
            n_WAT_active, n_WAT_inactive, n_WAT_unknown;
@@ -748,9 +753,48 @@ save_fig5 = 0;   % 0 = no, 1 = yes
 
 if save_fig5 == 1
         filetext = 'Fig5_CFI_Ecosystem_Data_GasCoverage';
-        saveplotpath = fullfile(fpath, 'SiteSummary','Full_proposal_Nov2026',filetext);
+        saveplotpath = fullfile(fpath, 'SiteSummary','Full_proposal_Dec2026',filetext);
         type = 'png';
         im_res = 300;
         str_save = ['print -d' type ' -r' num2str(im_res) ' ' saveplotpath '.' type];
         eval(str_save);
 end
+
+
+%% 5. Write stats/data to csv file for spreadsheet (to share)
+
+% % General 
+% n_totalSites
+% n_totalSites_withCoords
+% n_activeSites
+% n_activeSites_WithCoords
+% n_inactiveSites
+% n_inactiveSites_WithCoords
+% n_activeUnknown
+% n_activeUnknown_WithCoords
+% 
+% % Network, processing, and data
+% n_Ameriflux
+% n_Ameriflux_WithCoords
+% n_nonAmeriflux
+% n_nonAmeriflux_WithCoords
+% 
+% n_Ameriflux_BASE
+% n_Ameriflux_noBASE
+% n_Ameriflux_Fluxnet
+% n_Ameriflux_noFluxnet
+% 
+% n_ecoKnown
+% 
+% Ecosystem:
+% Sites with known ecosystem:
+% Unknown:
+% 
+% 
+% 
+% Gases
+% Sites measuring CO2
+% Sites measuring CO2+CH4
+% Sites measuring CO2 ONLY
+% Sites measuring CO2+N2O
+% Sites measuring CO2+O3
