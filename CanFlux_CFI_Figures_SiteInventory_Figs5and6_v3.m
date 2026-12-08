@@ -1,4 +1,4 @@
-% CanFlux_CFI_Figures_SiteInventory_Figs4and5_v2.m
+% CanFlux_CFI_Figures_SiteInventory_Figs5and6_v3.m
 %
 % Largely based on createCAFluxSiteMap.m
 %
@@ -362,7 +362,7 @@ set(gca, 'Visible', 'on', 'XTick', [], 'YTick', [], 'Box', 'on', 'LineWidth', 1.
 save_fig4 = 0;   % 0 = no, 1 = yes
 
 if save_fig4 == 1
-        filetext = 'Fig4_CFI_CanadianFluxSites_Map_NoGrid';
+        filetext = 'Fig5_CFI_CanadianFluxSites_Map_NoGrid';
         saveplotpath = fullfile(fpath, 'SiteSummary','Full_proposal_Dec2026',filetext);
         type = 'png';
         im_res = 300;
@@ -756,7 +756,7 @@ text(xRight, 6.5, 'Gas coverage', ...
 save_fig5 = 0;   % 0 = no, 1 = yes
 
 if save_fig5 == 1
-        filetext = 'Fig5_CFI_Ecosystem_Data_GasCoverage';
+        filetext = 'Fig6_CFI_Ecosystem_Data_GasCoverage';
         saveplotpath = fullfile(fpath, 'SiteSummary','Full_proposal_Dec2026',filetext);
         type = 'png';
         im_res = 300;

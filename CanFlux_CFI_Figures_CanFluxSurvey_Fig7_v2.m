@@ -1,4 +1,4 @@
-% CanFlux_CFI_Figures_CanFluxSurvey_Fig6_v2.m
+% CanFlux_CFI_Figures_CanFluxSurvey_Fig7_v2.m
 %
 % Script to create CFI proposal figure 6, based on CanFlux survey responses.
 %
@@ -460,7 +460,7 @@ hold off;
 save_fig6 = 0;   % 0 = no, 1 = yes
 
 if save_fig6 == 1
-        filetext = 'Fig6_CFI_CanFluxSurveySummary';
+        filetext = 'Fig7_CFI_CanFluxSurveySummary';
         saveplotpath = fullfile(fpath, 'SiteSummary','Full_proposal_Nov2026',filetext);
         type = 'png';
         im_res = 300;
