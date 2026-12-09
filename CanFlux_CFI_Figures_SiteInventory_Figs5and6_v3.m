@@ -790,7 +790,8 @@ MetricLabels = [
     "FCH4";
     "CO2 Only";
     "FN2O";
-    "FO3"
+    "FO3";
+    "Measured fluxes known"
 ];
 
 Count = [
@@ -817,6 +818,7 @@ Count = [
     numCO2_only;
     numFN2O;
     numFO3;
+    n_gasKnown
 ];
 
 SummaryTable = table(MetricLabels, Count);
