@@ -36,7 +36,9 @@ fpath = '/Users/rosie/Documents/Micromet/CANFLUX_Database/Canadian_Flux_Sites/Ca
 
 fname_18Nov2026 = 'Canadian-Flux-Sites_DownloadedFromGoogleSheet18Nov2026_NotIncludingProposedSites.tsv';   % Ameriflux + self-reported (not including proposed sites) -> for CFI proposal
 w = warning('off', 'MATLAB:table:ModifiedAndSavedVarnames');
-t = readtable(fullfile(fpath,fname_18Nov2026), "FileType","text",'Delimiter', '\t');                    % does not include proposed towers
+
+fname_UseForCFI = 'Canadian-Flux-Sites_DownloadedFromGoogleSheet8Dec2026_UseForCFIProposal_NotIncludingProposedSites.tsv';
+t = readtable(fullfile(fpath,fname_UseForCFI), "FileType","text",'Delimiter', '\t');                    % does not include proposed towers
 
 fname_ORIG_17Sept2025 = 'Canadian-Flux-Sites_17Sept2025_ORIG_forComparison.tsv';
 v = readtable(fullfile(fpath,fname_ORIG_17Sept2025), "FileType","text",'Delimiter', '\t');
