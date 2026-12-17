@@ -89,7 +89,7 @@ countsMatrix = table2array(summaryTable(:, 2:end));
 
 fig = figure(103);
 clf(fig);
-set(fig, 'Color', 'w', 'Position', [500 500 1600 500]);
+set(fig, 'Color', 'w', 'Position', [100 100 1600 600]); % other horizontal bar chart (fig 6 has [100 100 1500 600])
 
 % tl = tiledlayout(3, 2, 'TileSpacing', 'compact', 'Padding', 'compact');
 % ax1 = nexttile(1, [1 2]);
@@ -159,20 +159,22 @@ for k = 1:length(b)
                  'VerticalAlignment', 'middle', ...
                  'Color', txtColor, ...
                  'FontWeight', 'bold', ...
-                 'FontSize', 10);
+                 'FontSize', 14);
         end
     end
 end
 
 
 % add labels, grid, and legend
-xlabel('% of survey respondents', 'FontSize', 14); %, 'FontWeight', 'bold');
-title(ax1,'(a) Perceived need and interest in CanFlux', 'FontSize', 14, 'FontWeight', 'bold');
+xlabel('% of survey respondents', 'FontSize', 16); %, 'FontWeight', 'bold');
+title(ax1,'(a) Perceived need and interest in CanFlux', 'FontSize', 20, 'FontWeight', 'bold');
 ax1.TitleHorizontalAlignment = 'left';
 
 ax = gca;
-ax.YAxis.FontSize = 12;
+ax.YAxis.FontSize = 16;
 ax.YAxis.TickLength = [0 0]; 
+ax.XAxis.FontSize = 14;
+
 % ax.FontSize = 12;              % Sets X-axis tick font size
 % ax.YAxis.FontSize = 15;        % Increases category label font size independently
 % ax.YAxis.FontWeight = 'bold';  % Optional: makes category names bold
@@ -204,7 +206,7 @@ legend(summaryTable.Category, ...
     'Location', 'southoutside', ...
     'Color', [0.98 0.98 0.98], ...
     'EdgeColor', [0.7 0.7 0.7], ...
-    'FontSize', 12, ...
+    'FontSize', 14, ...
     'NumColumns',3);
 
 %% new figure 7b: Combined Figure: Top Services & Challenges (> 2/3) with Transparent Challenges Bars
@@ -376,16 +378,35 @@ b_chall_usr = barh(y_chall, user_c, 0.50, 'FaceColor', user_color, 'FaceAlpha', 
 if num_services > 0 && num_chall > 0
     yline(divider_y, '--k', 'LineWidth', 1.2, 'HandleVisibility', 'off');
     
-    % In-plot section headers (right-aligned at x = 98)
-    text(98, divider_y - 0.12, 'Useful Services', ...
-         'HorizontalAlignment', 'right', 'VerticalAlignment', 'bottom', ...
-         'FontWeight', 'bold', 'FontSize', 13, 'Color', '#333333');
+    x_center = 90; 
+    
+    % Use cell arrays {'Line 1', 'Line 2'} so each line's center aligns at x_center
+    text(x_center, divider_y - 0.05, {'Useful', 'Services'}, ...
+         'HorizontalAlignment', 'center', 'VerticalAlignment', 'bottom', ...
+         'FontWeight', 'bold', 'FontSize', 14, 'Color', '#333333');
          
-    text(98, max(all_y) + 0.35, 'Current Challenges', ...
-         'HorizontalAlignment', 'right', 'VerticalAlignment', 'bottom', ...
-         'FontWeight', 'bold', 'FontSize', 13, 'Color', '#333333');
-
+    text(x_center, max(all_y) + 0.40, {'Current', 'Challenges'}, ...
+         'HorizontalAlignment', 'center', 'VerticalAlignment', 'bottom', ...
+         'FontWeight', 'bold', 'FontSize', 14, 'Color', '#333333');
 end
+
+
+
+
+% % Horizontal dashed divider between Services and Challenges
+% if num_services > 0 && num_chall > 0
+%     yline(divider_y, '--k', 'LineWidth', 1.2, 'HandleVisibility', 'off');
+% 
+%     % In-plot section headers (right-aligned at x = 98)
+%     text(98, divider_y - 0.05, 'Useful\newlineServices', ...
+%          'HorizontalAlignment', 'right', 'VerticalAlignment', 'bottom', ...
+%          'FontWeight', 'bold', 'FontSize', 14, 'Color', '#333333');
+% 
+%     text(98, max(all_y) + 0.40, 'Current\newlineChallenges', ...
+%          'HorizontalAlignment', 'right', 'VerticalAlignment', 'bottom', ...
+%          'FontWeight', 'bold', 'FontSize', 14, 'Color', '#333333');
+% 
+% end
 
 hold off;
 
@@ -400,15 +421,15 @@ xOffset = 1.0;
 % Labels for top Services section
 for k = 1:num_services
     text(b_serv(1).YEndPoints(k) + xOffset, b_serv(1).XEndPoints(k), sprintf('%.0f%%', col_s(k)), ...
-         'VerticalAlignment', 'middle', 'FontSize', 10);
+         'VerticalAlignment', 'middle', 'FontSize', 14);
      
     if user_s(k) == 0
         text(xOffset, b_serv(2).XEndPoints(k), 'not offered to data users', ...
              'VerticalAlignment', 'middle', 'FontAngle', 'italic', ...
-             'Color', '#555555', 'FontSize', 10);
+             'Color', '#555555', 'FontSize', 14);
     else
         text(b_serv(2).YEndPoints(k) + xOffset, b_serv(2).XEndPoints(k), sprintf('%.0f%%', user_s(k)), ...
-             'VerticalAlignment', 'middle', 'FontSize', 10);
+             'VerticalAlignment', 'middle', 'FontSize', 14);
     end
 end
 
@@ -417,20 +438,22 @@ for k = 1:num_chall
     yPos = y_chall(k);
     if ~isnan(col_c(k))
         text(col_c(k) + xOffset, yPos, sprintf('%.0f%%', col_c(k)), ...
-             'VerticalAlignment', 'middle', 'FontSize', 9);
+             'VerticalAlignment', 'middle', 'FontSize', 14);
     end
     if ~isnan(user_c(k))
         text(user_c(k) + xOffset, yPos, sprintf('%.0f%%', user_c(k)), ...
-             'VerticalAlignment', 'middle', 'FontSize', 9);
+             'VerticalAlignment', 'middle', 'FontSize', 14);
     end
 end
 
-xlabel('% of survey respondents', 'FontSize', 14);
-title('(b) Top useful CanFlux services and current challenges (> 2/3 of respondents)', 'FontSize', 14, 'FontWeight', 'bold');
+xlabel('% of survey respondents (> 2/3)', 'FontSize', 14);
+title('(b) Top useful CanFlux services and current challenges', 'FontSize', 20, 'FontWeight', 'bold');
+% title('(b) Top useful CanFlux services and current\newlinechallenges (> 2/3 of respondents)', 'FontSize', 20, 'FontWeight', 'bold');
 ax = gca;
 ax.TitleHorizontalAlignment = 'left';
-ax.YAxis.FontSize = 12;
+ax.YAxis.FontSize = 16;
 ax.YAxis.TickLength = [0 0]; 
+ax.XAxis.FontSize = 14;
 
 % --- 6. Four-Entry Legend with Sample Sizes ---
 leg_handles = [b_serv(1), b_serv(2), b_chall_col, b_chall_usr];
@@ -447,7 +470,7 @@ legend(leg_handles, leg_labels, ...
        'Color', [0.98 0.98 0.98], ...
        'EdgeColor', [0.7 0.7 0.7], ...
        'NumColumns', 2, ...
-       'FontSize', 12);
+       'FontSize', 14);
 
 xlim([0 100]);
 xticks(0:20:100);
@@ -461,6 +484,7 @@ if save_fig7 == 1
         saveplotpath = fullfile(fpath, 'SiteSummary','Full_proposal_Dec2026',filetext);
         type = 'png';
         im_res = 300;
-        str_save = ['print -d' type ' -r' num2str(im_res) ' ' saveplotpath '.' type];
-        eval(str_save);
+        exportgraphics(gcf, [saveplotpath '.' type], 'Resolution',im_res);
+        % str_save = ['print -d' type ' -r' num2str(im_res) ' ' saveplotpath '.' type];
+        % eval(str_save);
 end

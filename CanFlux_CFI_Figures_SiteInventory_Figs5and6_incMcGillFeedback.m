@@ -41,8 +41,8 @@ t = readtable(fullfile(fpath,fname_UseForCFI), "FileType","text",'Delimiter', '\
 fname_ORIG_17Sept2025 = 'Canadian-Flux-Sites_17Sept2025_ORIG_forComparison.tsv';
 v = readtable(fullfile(fpath,fname_ORIG_17Sept2025), "FileType","text",'Delimiter', '\t');
 
-fname_incProposedSites = 'Canadian-Flux-Sites_DownloadedFromGoogleSheet8Dec2026_UseForCFIProposal_IncludingProposedSites.tsv';
-x = readtable(fullfile(fpath,fname_incProposedSites), "FileType","text",'Delimiter', '\t');   % includes proposed towers
+fname_incProposedSites_UseForCFI = 'Canadian-Flux-Sites_DownloadedFromGoogleSheet8Dec2026_UseForCFIProposal_IncludingProposedSites.tsv';
+x = readtable(fullfile(fpath,fname_incProposedSites_UseForCFI), "FileType","text",'Delimiter', '\t');   % includes proposed towers
 
 % fname_Baldocchi = 'CanadianSites_Baldocchi2025.csv';
 % t = readtable(fullfile(fpath,fname_Baldocchi),'Delimiter', ',');
@@ -234,11 +234,28 @@ all_matches_contacts_mask   = ismember(CFI_allSites_PIs_keys, CFI_contacts_keys)
 ind_InContactList = unique(row_idx_tracker(all_matches_contacts_mask));         
 n_InContactList = length(ind_InContactList);
 
-% CATEGORY (1) on plot: sites receiving CFI equipment
+% CATEGORY (1) on plot: sites receiving CFI equipment AND new towers
 ind_CFI_equipment = find(t.ReceivingCFIEquipment > 0);
 n_CFI_equipment = length(ind_CFI_equipment);
 
-% CATEGORY (2) on plot: sites owned by CFI PI partners
+% use spreadsheet "x" including proposed sites to add new tower locations
+ind_divide_proposed = find(strcmp(x.AmerifluxSiteID,'Proposed sites'));   % identify index dividing Ameriflux and non-Ameriflux sites in spreadsheet
+[c,d] = size(x);
+ind_newTowers = ind_divide_proposed+1:c;
+% remove David Olefeldt's proposed tower (he is not included in the proposal)
+ind_David = find(strcmp(x.PrincipalInvestigator__emailAddress_(ind_newTowers),'David Olefeldt (olefeldt@ualberta.ca)'));
+ind_newTowers(7) = [];
+n_newTowers = length(ind_newTowers);
+ind_CFI_equipment_newTowers = union(ind_CFI_equipment,ind_newTowers);
+
+% ind_CFI_equipment_newTowers = setdiff(ind_CFI_equipment_newTowers,ind_newTowers);
+n_CFI_equipment_newTowers = length(ind_CFI_equipment_newTowers);
+
+
+
+
+% CATEGORY (2) on plot: sites owned by CFI PI partners NOT requesting new
+% equipment
 % find indices where CFI PI names have sites in site PI list (i.e. in table t)
 all_matches_CFIPIs_mask   = ismember(CFI_allSites_PIs_keys, CFI_PI_keys);
 ind_sitePI_CFI_PI = unique(row_idx_tracker(all_matches_CFIPIs_mask));
@@ -246,6 +263,18 @@ n_sitePI_CFI_PI = length(ind_sitePI_CFI_PI);
 % find indices where CFI PI sites have coords
 ind_sitePI_CFI_PI_withCoords = setdiff(ind_sitePI_CFI_PI,ind_nocoords,'stable');
 n_sitePI_CFI_PI_withCoords = length(ind_sitePI_CFI_PI_withCoords);
+% remove sites already in category (1)
+ind_sitePI_CFI_PI_withCoords_noNewEquip = setdiff(ind_sitePI_CFI_PI_withCoords,ind_CFI_equipment,'stable');
+n_sitePI_CFI_PI_withCoords_noNewEquip = length(ind_sitePI_CFI_PI_withCoords_noNewEquip);
+
+% % CATEGORY (2) on plot: sites owned by CFI PI partners
+% % find indices where CFI PI names have sites in site PI list (i.e. in table t)
+% all_matches_CFIPIs_mask   = ismember(CFI_allSites_PIs_keys, CFI_PI_keys);
+% ind_sitePI_CFI_PI = unique(row_idx_tracker(all_matches_CFIPIs_mask));
+% n_sitePI_CFI_PI = length(ind_sitePI_CFI_PI);
+% % find indices where CFI PI sites have coords
+% ind_sitePI_CFI_PI_withCoords = setdiff(ind_sitePI_CFI_PI,ind_nocoords,'stable');
+% n_sitePI_CFI_PI_withCoords = length(ind_sitePI_CFI_PI_withCoords);
 
 % CATEGORY (3) on plot: PIs with site in contact list only, not CFI PI
 ind_contactOnly_NoCFI = setdiff(ind_InContactList, ind_sitePI_CFI_PI);
@@ -455,8 +484,22 @@ try
     
     % Highlight Canada specifically
     canada = countries(strcmp(countries.ADMIN, 'Canada'), :);
-    geoshow(ax, canada, 'FaceColor', RGB_midgrey, 'EdgeColor', [0.55 0.55 0.55], 'LineWidth', 0.8);
+     geoshow(ax, canada, 'FaceColor', RGB_midgrey, 'EdgeColor', 'none'); 
+    % geoshow(ax, canada, 'FaceColor', RGB_midgrey, 'EdgeColor', [0.35 0.35 0.35], 'LineWidth', 0.8);
     % geoshow(ax, canada, 'FaceColor', [0.85 0.91 0.86], 'EdgeColor', [0.2 0.2 0.2], 'LineWidth', 1);
+
+    % Add Canadian province boundaries                                                      
+    provShpPath = fullfile(outputFolder, 'natural_earth_vector','50m_cultural','ne_50m_admin_1_states_provinces.shp');            
+    admin1 = readgeotable(provShpPath);                                                     
+    if ismember('admin', admin1.Properties.VariableNames)                                  
+        caProvinces = admin1(strcmp(admin1.admin, 'Canada'), :);                            
+    else                                                                                   
+        caProvinces = admin1(strcmp(admin1.ADMIN, 'Canada'), :);                            
+    end                                                         
+
+    geoshow(ax, caProvinces, 'FaceColor', 'none', 'EdgeColor', [0.65 0.65 0.65], 'LineWidth', 0.5); % <--- CHANGED (lightened grey from 0.45 to 0.65)
+    geoshow(ax, canada, 'FaceColor', 'none', 'EdgeColor', [0.35 0.35 0.35], 'LineWidth', 0.8);      % <--- ADDED (draws darker national outline on top)
+    % geoshow(ax, caProvinces, 'FaceColor', 'none', 'EdgeColor', [0.45 0.45 0.45], 'LineWidth', 0.5); 
 
 catch ME
     % Display the actual error message so you can see what failed
@@ -526,15 +569,26 @@ h5 = plotm(t.Latitude_degrees_(common_inds5),t.Longitude_degrees_(common_inds5),
 n_cat3 = length(common_inds6) + length(common_inds5);
 
 % Category (2a): Sites owned by CFI PIs (proposal partners) + inactive
-common_inds4 = intersect(ind_sitePI_CFI_PI,ind_inactiveSites_WithCoords);
+common_inds4 = intersect(ind_sitePI_CFI_PI_withCoords_noNewEquip,ind_inactiveSites_WithCoords);
 h4 = plotm(t.Latitude_degrees_(common_inds4),t.Longitude_degrees_(common_inds4),'square','MarkerSize',9.5,...
     'MarkerEdgeColor',green,'MarkerFaceColor','white','LineWidth',2);
 
 % Category (2b): Sites owned by CFI PIs (proposal partners) + active
-common_inds3 = intersect(ind_sitePI_CFI_PI,ind_activeSites_WithCoords);
+common_inds3 = intersect(ind_sitePI_CFI_PI_withCoords_noNewEquip,ind_activeSites_WithCoords);
 h3 = plotm(t.Latitude_degrees_(common_inds3),t.Longitude_degrees_(common_inds3),'square','MarkerSize',9.5,...
     'MarkerEdgeColor',black,'MarkerFaceColor',green,'LineWidth',0.8);
 n_cat2 = length(common_inds4) + length(common_inds3);
+
+% % Category (2a): Sites owned by CFI PIs (proposal partners) + inactive
+% common_inds4 = intersect(ind_sitePI_CFI_PI,ind_inactiveSites_WithCoords);
+% h4 = plotm(t.Latitude_degrees_(common_inds4),t.Longitude_degrees_(common_inds4),'square','MarkerSize',9.5,...
+%     'MarkerEdgeColor',green,'MarkerFaceColor','white','LineWidth',2);
+% 
+% % Category (2b): Sites owned by CFI PIs (proposal partners) + active
+% common_inds3 = intersect(ind_sitePI_CFI_PI,ind_activeSites_WithCoords);
+% h3 = plotm(t.Latitude_degrees_(common_inds3),t.Longitude_degrees_(common_inds3),'square','MarkerSize',9.5,...
+%     'MarkerEdgeColor',black,'MarkerFaceColor',green,'LineWidth',0.8);
+% n_cat2 = length(common_inds4) + length(common_inds3);
 
 % (7) Sites receiving proposed CFI equipment + inactive (NONE!)
 % common_inds2 = intersect(ind_CFI_equipment,ind_inactiveSites);
@@ -547,13 +601,19 @@ h2 = plotm(t.Latitude_degrees_(common_inds2),t.Longitude_degrees_(common_inds2),
     'MarkerEdgeColor',black,'MarkerFaceColor','#FF8800','LineWidth',0.8);
 
 % Category (1b): Sites receiving proposed CFI equipment + inactive
-common_inds1 = intersect(ind_CFI_equipment,ind_inactiveSites);
-h1 = plotm(t.Latitude_degrees_(common_inds1),t.Longitude_degrees_(common_inds1),'^','MarkerSize',9,...
+common_inds1a = intersect(ind_CFI_equipment,ind_inactiveSites);
+h1a = plotm(t.Latitude_degrees_(common_inds1a),t.Longitude_degrees_(common_inds1a),'^','MarkerSize',9,...
+    'MarkerEdgeColor','#FF8800','MarkerFaceColor','white','LineWidth',2);
+n_cat1 = length(common_inds1a) + length(common_inds2);
+
+% Category (1c): proposed new towers (also part of "receiving CFI equipment")
+common_inds1b = ind_newTowers;
+h1b = plotm(x.Latitude_degrees_(common_inds1b),x.Longitude_degrees_(common_inds1b),'^','MarkerSize',9,...
     'MarkerEdgeColor',black,'MarkerFaceColor','#FF8800','LineWidth',0.8);
-n_cat1 = length(common_inds1) + length(common_inds2);
+n_cat1b = length(common_inds1b);
 
 % legend and labels
-set(h1,'linestyle','none')
+set(h1a,'linestyle','none')
 % set(h2,'linestyle','none')
 set(h3,'linestyle','none')
 set(h4,'linestyle','none')
@@ -563,24 +623,45 @@ set(h6,'linestyle','none')
 set(h8,'linestyle','none')
 set(h9,'linestyle','none')
 
-legend([h1 h3 h5 h8 h9 h10],{['Existing sites with proposed new equipment (' num2str(n_cat1) ')'],...
-    ['Proposal partner-PI owned (' num2str(n_cat2) ')'],...
+legend([h1b h3 h5 h8 h9 h10],{['CFI-PI owned sites requesting new equipment (' ...
+    num2str(n_cat1) ') or full EC towers (' num2str(n_cat1b) ')'],...
+    ['Other existing CFI-PI owned sites (' num2str(n_cat2) ')'],...
     ['Sites with PI-demonstrated interest in CanFlux (' num2str(n_cat3) ')'],...
     ['Other historical sites with data available (' num2str(n_cat4) ')'],...
     ['Remaining sites (' num2str(n_cat5) ')'],...
-    'Hollow markers = inactive or status unknown'},...
+    'All hollow markers = inactive or status unknown'},...
     'FontSize',14,'Location','northeast',...
     'Color', [1 1 1 0.85], ...   % Soft off-white background
     'EdgeColor', [0.4 0.4 0.4], ...   % Crisp border line
     'TextColor', [0.1 0.1 0.1])   % Dark grey text)
 
+% legend([h1 h3 h5 h8 h9 h10],{['Existing sites with proposed new equipment (' num2str(n_cat1) ')'],...
+%     ['Proposal partner-PI owned (' num2str(n_cat2) ')'],...
+%     ['Sites with PI-demonstrated interest in CanFlux (' num2str(n_cat3) ')'],...
+%     ['Other historical sites with data available (' num2str(n_cat4) ')'],...
+%     ['Remaining sites (' num2str(n_cat5) ')'],...
+%     'Hollow markers = inactive or status unknown'},...
+%     'FontSize',14,'Location','northeast',...
+%     'Color', [1 1 1 0.85], ...   % Soft off-white background
+%     'EdgeColor', [0.4 0.4 0.4], ...   % Crisp border line
+%     'TextColor', [0.1 0.1 0.1])   % Dark grey text)
+
 n_total_WithCoords = n_Ameriflux_WithCoords + n_nonAmeriflux_WithCoords;
-str = sprintf('%d sites with known coordinates', n_total_WithCoords);
+n_total_withCoords_plusNewTowers = n_totalSites_withCoords + n_newTowers;
+str1 = sprintf('%d total sites in proposed CanFlux network', n_total_withCoords_plusNewTowers);
+str2 = sprintf('%d existing sites with known coordinates', n_total_WithCoords);
 
 % Place in the bottom-left corner of the map frame
-text(0.65, 0.8, str, ...
+text(0.58, 0.72, str1, ...
     'Units', 'normalized', ...
-    'FontSize', 11, ...
+    'FontSize', 12, ...
+    'FontWeight', 'bold', ...
+    'Color', [0.15 0.15 0.15], ...
+    'EdgeColor', 'none', ...
+    'Margin', 6);
+text(0.60, 0.69, str2, ...
+    'Units', 'normalized', ...
+    'FontSize', 12, ...
     'FontWeight', 'bold', ...
     'Color', [0.15 0.15 0.15], ...
     'EdgeColor', 'none', ...
@@ -615,8 +696,9 @@ if save_fig5 == 1
     saveplotpath = fullfile(fpath, 'SiteSummary','Full_proposal_Dec2026',filetext);
     type = 'png';
     im_res = 300;
-    str_save = ['print -d' type ' -r' num2str(im_res) ' ' saveplotpath '.' type];
-    eval(str_save);
+    exportgraphics(fig, [saveplotpath '.' type], 'Resolution',im_res);
+    % str_save = ['print -d' type ' -r' num2str(im_res) ' ' saveplotpath '.' type];
+    % eval(str_save);
 end
 
 %% 4a. (FIGURE 5) Find:
@@ -769,7 +851,7 @@ allData = [n_WET_active, n_WET_inactive, n_WET_unknown;
 
 fig = figure(101);
 clf(fig);
-set(fig, 'Color', 'w', 'Position', [100 100 1200 500]);
+set(fig, 'Color', 'w', 'Position', [100 100 1500 600]);
 
 % Create stacked bar chart
 subplot(1,2,1);
@@ -785,15 +867,15 @@ for k = 1:length(b)
 end
 
 % add labels, grid, and legend
-xlabel('Number of Flux Tower Sites', 'FontSize', 14); %, 'FontWeight', 'bold');
-title('(a) Ecosystem Type and Operating Status', 'FontSize', 16, 'FontWeight', 'bold');
+xlabel('Number of Flux Tower Sites', 'FontSize', 16); %, 'FontWeight', 'bold');
+title('(a) Ecosystem Type and Operating Status', 'FontSize', 20, 'FontWeight', 'bold');
 
 grid on;
 set(gca, 'YDir', 'reverse');
 set(gca, 'YGrid', 'off', 'XGrid', 'on', 'Box', 'off');
 
 ax = gca;
-ax.FontSize = 12;              % Sets X-axis tick font size
+ax.FontSize = 16;              % Sets X-axis tick font size
 % ax.YAxis.FontSize = 15;        % Increases category label font size independently
 % ax.YAxis.FontWeight = 'bold';  % Optional: makes category names bold
 
@@ -816,379 +898,7 @@ legend({'Active', 'Inactive', 'Status unknown'}, ...
     'Location', 'east', ...
     'Color', [0.98 0.98 0.98], ...
     'EdgeColor', [0.7 0.7 0.7], ...
-    'FontSize', 13);
-
-%% OLD TESTING for donut ecosystem figure (use old code to make this for website, stick with bar chart for CFI
-%   4a. (FIGURE 5) Find:
-%   (a) Ecosystems type and reported operating status;
-
-SiteVegetation = t.VegetationDescription_IGBP_;    % Ameriflux + self-reported
-SiteVegetationShort = t.VegetationAbbreviation_IGBP_;    % Ameriflux + self-reported
-
-classes = unique(SiteVegetation);   % unique long names
-classesShort = unique(SiteVegetationShort); % unique abbreviations (should be the same number as long names!)
-
-% find number of unknown/unreported and their indices in main table
-ecoUnknown = cellfun(@isempty,SiteVegetationShort);
-n_ecoUnknown = sum(ecoUnknown) - 2;    % subtract 2 for the subheaders in column 1 (siteID)
-ind_ecoUnknown = find(ecoUnknown);     % includes indices for rows with subheaders in column 1 (siteID)
-ind = find(strcmp(t.AmerifluxSiteID,'Sites likely not registered on Ameriflux'));   % identify index dividing Ameriflux and non-Ameriflux sites in spreadsheet
-ind_remove = find(ind_ecoUnknown == ind);
-ind_ecoUnknown(ind_remove) = [];
-ind_ecoUnknown(1) = [];
-
-% remove empty cells (not reported and extra subheader rows), dealt with above
-classes(cellfun(@isempty,classes)) = [];
-classesShort(cellfun(@isempty,classesShort)) = [];  % use abbreviations
-
-percentVeg = NaN(length(classesShort),1);
-numPerClass = NaN(length(classesShort),1);
-% classShortName = cell(length(classes),1);
-
-total = 0;
-for i = 1:length(classesShort)
-    classShort = classesShort{i};
-    numPerClass(i) = length(find(strcmp(classShort,SiteVegetationShort)));
-    percentVeg(i) = (numPerClass(i)/length(SiteVegetationShort))*100;
-
-    % % get shortened class name
-    % tmp = split(classes{i},':');
-    % classShortName{i} = strcat(tmp{1},[' (' num2str(numPerClass(i)) ')']);
-end
-
-n_ecoKnown = sum(numPerClass);
-% check
-% n_total = n_ecoKnown + n_ecoUnknown;
-
-percentVeg_rounded = round(percentVeg);
-ecoSystems = {'Barren / sparse','Cropland','Closed shrubland','Deciduous forest','Evergreen needleleaf forest','Grassland','Mixed forest','Open shrubland','Urban','Open water / lake','Wetland'}';
-mycolors = ["#8C1A66", "#D966B3", "#78AB30", "#C7E0A3", "#5B731F", "#B9E67D", "#954535", "#C19A6B",'#BEBEBE','#005B96']'; % combine shrublands or add colour!!
-% mycolors = ["#8C1A66", "#D966B3", "#78AB30", "#C7E0A3", "#5B731F", "#B9E67D", "#954535", "#C19A6B",'#005B96']'; % old, does not include URB (urban)
-
-% manually combine open and closed shrublands (for now)
-% numPerClass(3) = numPerClass(3)+numPerClass(8);
-% numPerClass(8) = [];
-% classesShort{3} = 'SHR';
-% classesShort(8,:) = [];
-
-T = table(numPerClass,classesShort,ecoSystems);
-% T = table(numPerClass,classesShort,classShortName);%,mycolors);
-T_sort = sortrows(T,1,'descend');
-
-% add the "ecosystem not reported or known" row AFTER sorting so it appears
-% at bottom of chart
-T_sort.numPerClass(end+1) = n_ecoUnknown;
-T_sort.classesShort{length(numPerClass)+1} = 'NAN';
-T_sort.ecoSystems{length(numPerClass)+1} = 'Not recorded';
-
-
-% WET
-ind_WET = find(strcmp('WET',SiteVegetationShort));
-n_WET_active = length(intersect(ind_WET,ind_activeSites));
-n_WET_inactive = length(intersect(ind_WET,ind_inactiveSites));
-n_WET_unknown = length(intersect(ind_WET,ind_activeUnknown));
-% ENF
-ind_ENF = find(strcmp('ENF',SiteVegetationShort));
-n_ENF_active = length(intersect(ind_ENF,ind_activeSites));
-n_ENF_inactive = length(intersect(ind_ENF,ind_inactiveSites));
-n_ENF_unknown = length(intersect(ind_ENF,ind_activeUnknown));
-% CRO
-ind_CRO = find(strcmp('CRO',SiteVegetationShort));
-n_CRO_active = length(intersect(ind_CRO,ind_activeSites));
-n_CRO_inactive = length(intersect(ind_CRO,ind_inactiveSites));
-n_CRO_unknown = length(intersect(ind_CRO,ind_activeUnknown));
-% OSH
-ind_OSH = find(strcmp('OSH',SiteVegetationShort));
-n_OSH_active = length(intersect(ind_OSH,ind_activeSites));
-n_OSH_inactive = length(intersect(ind_OSH,ind_inactiveSites));
-n_OSH_unknown = length(intersect(ind_OSH,ind_activeUnknown));
-% % SHR = OSH + CSH
-% ind_OSH = find(strcmp('OSH',SiteVegetationShort));
-% ind_CSH = find(strcmp('CSH',SiteVegetationShort));
-% ind_SHR = union(ind_OSH,ind_CSH);
-% n_SHR_active = length(intersect(ind_SHR,ind_activeSites));
-% n_SHR_inactive = length(intersect(ind_SHR,ind_inactiveSites));
-% n_SHR_unknown = length(intersect(ind_SHR,ind_activeUnknown));
-% WAT
-ind_WAT = find(strcmp('WAT',SiteVegetationShort));
-n_WAT_active = length(intersect(ind_WAT,ind_activeSites));
-n_WAT_inactive = length(intersect(ind_WAT,ind_inactiveSites));
-n_WAT_unknown = length(intersect(ind_WAT,ind_activeUnknown));
-% GRA
-ind_GRA = find(strcmp('GRA',SiteVegetationShort));
-n_GRA_active = length(intersect(ind_GRA,ind_activeSites));
-n_GRA_inactive = length(intersect(ind_GRA,ind_inactiveSites));
-n_GRA_unknown = length(intersect(ind_GRA,ind_activeUnknown));
-% DBF
-ind_DBF = find(strcmp('DBF',SiteVegetationShort));
-n_DBF_active = length(intersect(ind_DBF,ind_activeSites));
-n_DBF_inactive = length(intersect(ind_DBF,ind_inactiveSites));
-n_DBF_unknown = length(intersect(ind_DBF,ind_activeUnknown));
-% MF
-ind_MF = find(strcmp('MF',SiteVegetationShort));
-n_MF_active = length(intersect(ind_MF,ind_activeSites));
-n_MF_inactive = length(intersect(ind_MF,ind_inactiveSites));
-n_MF_unknown = length(intersect(ind_MF,ind_activeUnknown));
-% BSV
-ind_BSV = find(strcmp('BSV',SiteVegetationShort));
-n_BSV_active = length(intersect(ind_BSV,ind_activeSites));
-n_BSV_inactive = length(intersect(ind_BSV,ind_inactiveSites));
-n_BSV_unknown = length(intersect(ind_BSV,ind_activeUnknown));
-% URB
-ind_URB = find(strcmp('URB',SiteVegetationShort));
-n_URB_active = length(intersect(ind_URB,ind_activeSites));
-n_URB_inactive = length(intersect(ind_URB,ind_inactiveSites));
-n_URB_unknown = length(intersect(ind_URB,ind_activeUnknown));
-% CSH
-ind_CSH = find(strcmp('CSH',SiteVegetationShort));
-n_CSH_active = length(intersect(ind_CSH,ind_activeSites));
-n_CSH_inactive = length(intersect(ind_CSH,ind_inactiveSites));
-n_CSH_unknown = length(intersect(ind_CSH,ind_activeUnknown));
-% NAN
-ind_NAN = ind_ecoUnknown;
-n_NAN_active = length(intersect(ind_NAN,ind_activeSites));
-n_NAN_inactive = length(intersect(ind_NAN,ind_inactiveSites));
-n_NAN_unknown = length(intersect(ind_NAN,ind_activeUnknown));
-
-% ****CHECK ORDER!!!****
-% each row makes up main category/bar: ecosystem
-% each column divides bar into segments based on:
-% Active, Inactive, Unknown
-allData = [n_ENF_active, n_ENF_inactive, n_ENF_unknown;
-           n_WET_active, n_WET_inactive, n_WET_unknown;
-           n_CRO_active, n_CRO_inactive, n_CRO_unknown;
-           n_OSH_active, n_OSH_inactive, n_OSH_unknown;
-           n_WAT_active, n_WAT_inactive, n_WAT_unknown;
-           n_GRA_active, n_GRA_inactive, n_GRA_unknown;
-           n_DBF_active, n_DBF_inactive, n_DBF_unknown;
-           n_MF_active, n_MF_inactive, n_MF_unknown;
-           n_BSV_active, n_BSV_inactive, n_BSV_unknown;
-           n_URB_active, n_URB_inactive, n_URB_unknown;
-           n_CSH_active, n_CSH_inactive, n_CSH_unknown;
-           n_NAN_active, n_NAN_inactive, n_NAN_unknown];
-
-
-fig = figure(101);
-clf(fig);
-% set(fig, 'Color', 'w', 'Position', [100 100 1200 500]);
-
-subplot(1,2,1);
-
-% 1. Define 12 base colors (matching the exact 12-row order of allData: ENF through NAN)
-baseHex = [
-    "#1B5E20"; % ENF
-    "#00838F"; % WET
-    "#D96B00"; % CRO
-    "#8D6E63"; % OSH
-    "#005B96"; % WAT
-    "#7CB342"; % GRA
-    "#43A047"; % DBF
-    "#5E35B1"; % MF
-    "#C0CA33"; % BSV
-    "#546E7A"; % URB
-    "#E53935"; % CSH
-    "#757575"  % NAN
-];
-baseRGB = validatecolor(baseHex, 'multiple');
-
-% 2. Set transparency levels for [active, inactive, unknown]
-alphas = [1.0, 0.55, 0.25];
-
-% 3. Match ecosystem labels from T_sort directly to the row order of allData
-allData_codes = {'ENF','WET','CRO','OSH','WAT','GRA','DBF','MF','BSV','URB','CSH','NAN'}';
-[~, loc] = ismember(allData_codes, T_sort.classesShort);
-ecoSystems_ordered = T_sort.ecoSystems(loc); % Automatically includes 'Not recorded' for NAN
-
-% 4. Build the 36 x 3 color array and place each label ONLY on the 'inactive' (2nd) wedge
-[numRows, numCols] = size(allData);
-colors_rowMajor = zeros(numRows * numCols, 3);
-labels_rowMajor = strings(numRows * numCols, 1);
-
-idx = 1;
-for r = 1:numRows
-    % Prefer column 2 ('inactive'); if 0, fall back to a non-zero sibling wedge so the label isn't lost
-    rowVals = allData(r, :);
-    if rowVals(2) > 0
-        labelCol = 2;
-    else
-        nonZeroCols = find(rowVals > 0);
-        labelCol = nonZeroCols(ceil(numel(nonZeroCols) / 2));
-    end
-
-    for c = 1:numCols
-        colors_rowMajor(idx, :) = alphas(c) * baseRGB(r, :) + (1 - alphas(c)) * [1 1 1];
-        if ~isempty(labelCol) && c == labelCol
-            labels_rowMajor(idx) = ecoSystems_ordered{r};
-        end
-        idx = idx + 1;
-    end
-end
-
-% 5. Flatten row-by-row and filter out zero-count entries
-dataVec       = reshape(allData', [], 1);
-nonZeroIdx    = dataVec > 0;
-dataVec_clean = dataVec(nonZeroIdx);
-colors_clean  = colors_rowMajor(nonZeroIdx, :);
-labels_clean  = labels_rowMajor(nonZeroIdx);
-
-% 6. Plot donut chart with custom labels only
-innerR = 0.55;
-d = donutchart(dataVec_clean, labels_clean);
-d.ColorOrder  = colors_clean;
-d.InnerRadius = innerR;
-% d.EdgeColor   = [0.85 0.85 0.85]; % Subtle light grey line inside each triple
-% d.LineWidth   = 0.5;
-
-% old
-d.FontSize = 22;
-d.EdgeColor = "white";
-d.LineWidth = 2;
-d.LabelStyle = "name";
-d.CenterLabel = ["Canadian" "Flux Site" "Ecosystems"];
-d.CenterLabelFontSize = 24;
-% d.StartAngle = -45;
-
-
-% 7. Draw thicker dark radial lines between each ecosystem's set of three
-drawnow; % Force MATLAB to finalize the donutchart's exact Position
-axOverlay = axes('Position', d.Position, ...
-                 'Color', 'none', ...
-                 'XLim', [-1 1], 'YLim', [-1 1], ...
-                 'DataAspectRatio', [1 1 1], ...
-                 'Visible', 'off');
-hold(axOverlay, 'on');
-
-totalVal  = sum(dataVec_clean);
-ecoTotals = sum(allData, 2);
-cumAngle  = pi/2; % donutchart starts at 12 o'clock (pi/2) and goes clockwise
-
-for r = 1:numRows
-    if ecoTotals(r) > 0
-        [xLine, yLine] = pol2cart([cumAngle, cumAngle], [innerR, 1.0]);
-        plot(axOverlay, xLine, yLine, 'Color', '#222222', 'LineWidth', 1.8);
-        cumAngle = cumAngle - 2 * pi * (ecoTotals(r) / totalVal);
-    end
-end
-hold(axOverlay, 'off');
-
-
-fig = figure(101);
-clf(fig);
-set(fig, 'Color', 'w', 'Position', [100 100 1200 500]);
-
-% Create stacked bar chart
-subplot(1,2,1);
-
-% **** OLD FIGURE ****
-% b = barh(categorical(T_sort.ecoSystems, T_sort.ecoSystems), allData, 'stacked', 'BarWidth', 0.8);
-% % b = barh(categorical(T_sort.ecoSystems, T_sort.ecoSystems), allData, 'stacked', 'BarWidth', 0.8);
-% 
-% % 4. Style each segment with custom colours
-% colors = {'#005B96', '#78AB30', '#C19A6B'};
-% for k = 1:length(b)
-%     b(k).FaceColor = colors{k};
-%     b(k).EdgeColor = 'w';       % Clean white divider between segments
-%     b(k).LineWidth = 1.2;
-% end
-% 
-% % add labels, grid, and legend
-% xlabel('Number of Flux Tower Sites', 'FontSize', 14); %, 'FontWeight', 'bold');
-
-
-% percentVeg_rounded = round(percentVeg);
-% mycolors = ["#8C1A66", "#D966B3", "#78AB30", "#C7E0A3", "#5B731F", "#B9E67D", "#954535", "#C19A6B",'#BEBEBE','#005B96']';
-% % mycolors = ["#8C1A66", "#D966B3", "#78AB30", "#C7E0A3", "#5B731F", "#B9E67D", "#954535", "#C19A6B",'#005B96']'; % old, does not include URB (urban)
-% 
-% T = table(percentVeg_rounded,classShort,mycolors);
-% T_sort = sortrows(T,1,'descend');
-
-% 1. Define 12 base colors (one per row in allData: ENF through NAN)
-baseHex = [
-    "#1B5E20"; % ENF
-    "#00838F"; % WET
-    "#D96B00"; % CRO
-    "#8D6E63"; % OSH
-    "#005B96"; % WAT
-    "#7CB342"; % GRA
-    "#43A047"; % DBF
-    "#5E35B1"; % MF
-    "#C0CA33"; % BSV
-    "#546E7A"; % URB
-    "#E53935"; % CSH
-    "#757575"  % NAN
-];
-
-baseRGB = validatecolor(baseHex, 'multiple'); % Works in R2020b+ (or hex2rgb in R2024a+)
-
-% 2. Set transparency levels for [active, inactive, unknown]
-alphas = [1.0, 0.55, 0.25];
-
-% 3. Build the 36 x 3 row-major color matrix
-[numRows, numCols] = size(allData);
-colors_rowMajor = zeros(numRows * numCols, 3);
-
-idx = 1;
-for r = 1:numRows
-    for c = 1:numCols
-        colors_rowMajor(idx, :) = alphas(c) * baseRGB(r, :) + (1 - alphas(c)) * [1 1 1];
-        idx = idx + 1;
-    end
-end
-
-% 4. Flatten allData row-by-row so subcategories stay grouped per biome
-% Order: [ENF_active; ENF_inactive; ENF_unknown; WET_active; ...]
-dataVec = reshape(allData', [], 1);
-
-% 5. Filter out zero-value entries so empty wedges don't clutter labels or shift colors
-nonZeroIdx = dataVec > 0;
-dataVec_clean = dataVec(nonZeroIdx);
-colors_clean  = colors_rowMajor(nonZeroIdx, :);
-
-% 6. Create and style the donut chart
-% fig = figure('Color', 'w');
-d = donutchart(dataVec_clean);
-d.ColorOrder = colors_clean;
-d.InnerRadius = 0.55; % Adjust hole size (0 to 1)
-
-d.FontSize = 22;
-d.EdgeColor = "white";
-d.LineWidth = 2;
-d.LabelStyle = "name";
-d.CenterLabel = ["Canadian" "Flux Site" "Ecosystems"];
-d.CenterLabelFontSize = 32;
-d.StartAngle = -45;
-
-title('(a) Ecosystem Type and Operating Status', 'FontSize', 16, 'FontWeight', 'bold');
-
-% grid on;
-% set(gca, 'YDir', 'reverse');
-% set(gca, 'YGrid', 'off', 'XGrid', 'on', 'Box', 'off');
-% 
-% ax = gca;
-% ax.FontSize = 12;              % Sets X-axis tick font size
-% % ax.YAxis.FontSize = 15;        % Increases category label font size independently
-% % ax.YAxis.FontWeight = 'bold';  % Optional: makes category names bold
-% 
-% % add numbers to bars
-% x_tips = b(end).YEndPoints;    % In barh, YEndPoints stores the horizontal tip coordinates
-% y_tips = b(end).XEndPoints;    % In barh, XEndPoints stores the vertical bar positions
-% 
-% text(x_tips + 1.0, y_tips, string(T_sort.numPerClass), ...
-%     'VerticalAlignment', 'middle', ...
-%     'HorizontalAlignment', 'left', ...
-%     'FontSize', 15, ...
-%     'Color', [0.15 0.15 0.15]);
-%     % 'FontWeight', 'bold', ...
-%     % 'Color', [0.15 0.15 0.15]);
-% 
-% % Add slight padding to X-axis so the rightmost total label isn't clipped
-% xlim([0, max(T_sort.numPerClass) * 1.12]);
-% 
-% legend({'Active', 'Inactive', 'Status unknown'}, ...
-%     'Location', 'east', ...
-%     'Color', [0.98 0.98 0.98], ...
-%     'EdgeColor', [0.7 0.7 0.7], ...
-%     'FontSize', 13);
+    'FontSize', 16);
 
 
 %% 4b. (FIGURE 5) Find:
@@ -1324,15 +1034,15 @@ ytips = b.YEndPoints;
 % end
 
 % add labels, grid, and legend
-xlabel('Number of Flux Tower Sites', 'FontSize', 14); %, 'FontWeight', 'bold');
-title('(b) Data visibility and gas species coverage', 'FontSize', 16, 'FontWeight', 'bold');
+xlabel('Number of Flux Tower Sites', 'FontSize', 16); %, 'FontWeight', 'bold');
+title('(b) Data visibility and gas species coverage', 'FontSize', 20, 'FontWeight', 'bold');
 
 grid on;
 set(gca, 'YDir', 'reverse');
 set(gca, 'YGrid', 'off', 'XGrid', 'on', 'Box', 'off');
 
 ax = gca;
-ax.FontSize = 12;              % Sets X-axis tick font size
+ax.FontSize = 16;              % Sets X-axis tick font size
 % ax.YAxis.FontSize = 15;        % Increases category label font size independently
 % ax.YAxis.FontWeight = 'bold';  % Optional: makes category names bold
 
@@ -1343,7 +1053,7 @@ y_tips = b(end).XEndPoints;    % In barh, XEndPoints stores the vertical bar pos
 text(x_tips + 1.0, y_tips, string(dataFrequencies), ...
     'VerticalAlignment', 'middle', ...
     'HorizontalAlignment', 'left', ...
-    'FontSize', 15, ...
+    'FontSize', 14, ...
     'Color', [0.15 0.15 0.15]);
     % 'FontWeight', 'bold', ...
     % 'Color', [0.15 0.15 0.15]);
@@ -1374,15 +1084,16 @@ text(xRight, 6.5, 'Gas coverage', ...
 %     'EdgeColor', [0.7 0.7 0.7], ...
 %     'FontSize', 16);
 
-save_fig5 = 0;   % 0 = no, 1 = yes
+save_fig6 = 0;   % 0 = no, 1 = yes
 
-if save_fig5 == 1
+if save_fig6 == 1
         filetext = 'Fig6_CFI_Ecosystem_Data_GasCoverage';
         saveplotpath = fullfile(fpath, 'SiteSummary','Full_proposal_Dec2026',filetext);
         type = 'png';
         im_res = 300;
-        str_save = ['print -d' type ' -r' num2str(im_res) ' ' saveplotpath '.' type];
-        eval(str_save);
+        exportgraphics(fig, [saveplotpath '.' type], 'Resolution',im_res);
+        % str_save = ['print -d' type ' -r' num2str(im_res) ' ' saveplotpath '.' type];
+        % eval(str_save);
 end
 
 
@@ -1446,4 +1157,376 @@ SummaryTable = table(MetricLabels, Count);
 
 writetable(SummaryTable, fullfile(fpath, 'SiteSummary', 'site_inventory_summary.csv'));
 
+
+%% OLD TESTING for donut ecosystem figure (use old code to make this for website, stick with bar chart for CFI
+% %   4a. (FIGURE 5) Find:
+% %   (a) Ecosystems type and reported operating status;
+% 
+% SiteVegetation = t.VegetationDescription_IGBP_;    % Ameriflux + self-reported
+% SiteVegetationShort = t.VegetationAbbreviation_IGBP_;    % Ameriflux + self-reported
+% 
+% classes = unique(SiteVegetation);   % unique long names
+% classesShort = unique(SiteVegetationShort); % unique abbreviations (should be the same number as long names!)
+% 
+% % find number of unknown/unreported and their indices in main table
+% ecoUnknown = cellfun(@isempty,SiteVegetationShort);
+% n_ecoUnknown = sum(ecoUnknown) - 2;    % subtract 2 for the subheaders in column 1 (siteID)
+% ind_ecoUnknown = find(ecoUnknown);     % includes indices for rows with subheaders in column 1 (siteID)
+% ind = find(strcmp(t.AmerifluxSiteID,'Sites likely not registered on Ameriflux'));   % identify index dividing Ameriflux and non-Ameriflux sites in spreadsheet
+% ind_remove = find(ind_ecoUnknown == ind);
+% ind_ecoUnknown(ind_remove) = [];
+% ind_ecoUnknown(1) = [];
+% 
+% % remove empty cells (not reported and extra subheader rows), dealt with above
+% classes(cellfun(@isempty,classes)) = [];
+% classesShort(cellfun(@isempty,classesShort)) = [];  % use abbreviations
+% 
+% percentVeg = NaN(length(classesShort),1);
+% numPerClass = NaN(length(classesShort),1);
+% % classShortName = cell(length(classes),1);
+% 
+% total = 0;
+% for i = 1:length(classesShort)
+%     classShort = classesShort{i};
+%     numPerClass(i) = length(find(strcmp(classShort,SiteVegetationShort)));
+%     percentVeg(i) = (numPerClass(i)/length(SiteVegetationShort))*100;
+% 
+%     % % get shortened class name
+%     % tmp = split(classes{i},':');
+%     % classShortName{i} = strcat(tmp{1},[' (' num2str(numPerClass(i)) ')']);
+% end
+% 
+% n_ecoKnown = sum(numPerClass);
+% % check
+% % n_total = n_ecoKnown + n_ecoUnknown;
+% 
+% percentVeg_rounded = round(percentVeg);
+% ecoSystems = {'Barren / sparse','Cropland','Closed shrubland','Deciduous forest','Evergreen needleleaf forest','Grassland','Mixed forest','Open shrubland','Urban','Open water / lake','Wetland'}';
+% mycolors = ["#8C1A66", "#D966B3", "#78AB30", "#C7E0A3", "#5B731F", "#B9E67D", "#954535", "#C19A6B",'#BEBEBE','#005B96']'; % combine shrublands or add colour!!
+% % mycolors = ["#8C1A66", "#D966B3", "#78AB30", "#C7E0A3", "#5B731F", "#B9E67D", "#954535", "#C19A6B",'#005B96']'; % old, does not include URB (urban)
+% 
+% % manually combine open and closed shrublands (for now)
+% % numPerClass(3) = numPerClass(3)+numPerClass(8);
+% % numPerClass(8) = [];
+% % classesShort{3} = 'SHR';
+% % classesShort(8,:) = [];
+% 
+% T = table(numPerClass,classesShort,ecoSystems);
+% % T = table(numPerClass,classesShort,classShortName);%,mycolors);
+% T_sort = sortrows(T,1,'descend');
+% 
+% % add the "ecosystem not reported or known" row AFTER sorting so it appears
+% % at bottom of chart
+% T_sort.numPerClass(end+1) = n_ecoUnknown;
+% T_sort.classesShort{length(numPerClass)+1} = 'NAN';
+% T_sort.ecoSystems{length(numPerClass)+1} = 'Not recorded';
+% 
+% 
+% % WET
+% ind_WET = find(strcmp('WET',SiteVegetationShort));
+% n_WET_active = length(intersect(ind_WET,ind_activeSites));
+% n_WET_inactive = length(intersect(ind_WET,ind_inactiveSites));
+% n_WET_unknown = length(intersect(ind_WET,ind_activeUnknown));
+% % ENF
+% ind_ENF = find(strcmp('ENF',SiteVegetationShort));
+% n_ENF_active = length(intersect(ind_ENF,ind_activeSites));
+% n_ENF_inactive = length(intersect(ind_ENF,ind_inactiveSites));
+% n_ENF_unknown = length(intersect(ind_ENF,ind_activeUnknown));
+% % CRO
+% ind_CRO = find(strcmp('CRO',SiteVegetationShort));
+% n_CRO_active = length(intersect(ind_CRO,ind_activeSites));
+% n_CRO_inactive = length(intersect(ind_CRO,ind_inactiveSites));
+% n_CRO_unknown = length(intersect(ind_CRO,ind_activeUnknown));
+% % OSH
+% ind_OSH = find(strcmp('OSH',SiteVegetationShort));
+% n_OSH_active = length(intersect(ind_OSH,ind_activeSites));
+% n_OSH_inactive = length(intersect(ind_OSH,ind_inactiveSites));
+% n_OSH_unknown = length(intersect(ind_OSH,ind_activeUnknown));
+% % % SHR = OSH + CSH
+% % ind_OSH = find(strcmp('OSH',SiteVegetationShort));
+% % ind_CSH = find(strcmp('CSH',SiteVegetationShort));
+% % ind_SHR = union(ind_OSH,ind_CSH);
+% % n_SHR_active = length(intersect(ind_SHR,ind_activeSites));
+% % n_SHR_inactive = length(intersect(ind_SHR,ind_inactiveSites));
+% % n_SHR_unknown = length(intersect(ind_SHR,ind_activeUnknown));
+% % WAT
+% ind_WAT = find(strcmp('WAT',SiteVegetationShort));
+% n_WAT_active = length(intersect(ind_WAT,ind_activeSites));
+% n_WAT_inactive = length(intersect(ind_WAT,ind_inactiveSites));
+% n_WAT_unknown = length(intersect(ind_WAT,ind_activeUnknown));
+% % GRA
+% ind_GRA = find(strcmp('GRA',SiteVegetationShort));
+% n_GRA_active = length(intersect(ind_GRA,ind_activeSites));
+% n_GRA_inactive = length(intersect(ind_GRA,ind_inactiveSites));
+% n_GRA_unknown = length(intersect(ind_GRA,ind_activeUnknown));
+% % DBF
+% ind_DBF = find(strcmp('DBF',SiteVegetationShort));
+% n_DBF_active = length(intersect(ind_DBF,ind_activeSites));
+% n_DBF_inactive = length(intersect(ind_DBF,ind_inactiveSites));
+% n_DBF_unknown = length(intersect(ind_DBF,ind_activeUnknown));
+% % MF
+% ind_MF = find(strcmp('MF',SiteVegetationShort));
+% n_MF_active = length(intersect(ind_MF,ind_activeSites));
+% n_MF_inactive = length(intersect(ind_MF,ind_inactiveSites));
+% n_MF_unknown = length(intersect(ind_MF,ind_activeUnknown));
+% % BSV
+% ind_BSV = find(strcmp('BSV',SiteVegetationShort));
+% n_BSV_active = length(intersect(ind_BSV,ind_activeSites));
+% n_BSV_inactive = length(intersect(ind_BSV,ind_inactiveSites));
+% n_BSV_unknown = length(intersect(ind_BSV,ind_activeUnknown));
+% % URB
+% ind_URB = find(strcmp('URB',SiteVegetationShort));
+% n_URB_active = length(intersect(ind_URB,ind_activeSites));
+% n_URB_inactive = length(intersect(ind_URB,ind_inactiveSites));
+% n_URB_unknown = length(intersect(ind_URB,ind_activeUnknown));
+% % CSH
+% ind_CSH = find(strcmp('CSH',SiteVegetationShort));
+% n_CSH_active = length(intersect(ind_CSH,ind_activeSites));
+% n_CSH_inactive = length(intersect(ind_CSH,ind_inactiveSites));
+% n_CSH_unknown = length(intersect(ind_CSH,ind_activeUnknown));
+% % NAN
+% ind_NAN = ind_ecoUnknown;
+% n_NAN_active = length(intersect(ind_NAN,ind_activeSites));
+% n_NAN_inactive = length(intersect(ind_NAN,ind_inactiveSites));
+% n_NAN_unknown = length(intersect(ind_NAN,ind_activeUnknown));
+% 
+% % ****CHECK ORDER!!!****
+% % each row makes up main category/bar: ecosystem
+% % each column divides bar into segments based on:
+% % Active, Inactive, Unknown
+% allData = [n_ENF_active, n_ENF_inactive, n_ENF_unknown;
+%            n_WET_active, n_WET_inactive, n_WET_unknown;
+%            n_CRO_active, n_CRO_inactive, n_CRO_unknown;
+%            n_OSH_active, n_OSH_inactive, n_OSH_unknown;
+%            n_WAT_active, n_WAT_inactive, n_WAT_unknown;
+%            n_GRA_active, n_GRA_inactive, n_GRA_unknown;
+%            n_DBF_active, n_DBF_inactive, n_DBF_unknown;
+%            n_MF_active, n_MF_inactive, n_MF_unknown;
+%            n_BSV_active, n_BSV_inactive, n_BSV_unknown;
+%            n_URB_active, n_URB_inactive, n_URB_unknown;
+%            n_CSH_active, n_CSH_inactive, n_CSH_unknown;
+%            n_NAN_active, n_NAN_inactive, n_NAN_unknown];
+% 
+% 
+% fig = figure(101);
+% clf(fig);
+% % set(fig, 'Color', 'w', 'Position', [100 100 1200 500]);
+% 
+% subplot(1,2,1);
+% 
+% % 1. Define 12 base colors (matching the exact 12-row order of allData: ENF through NAN)
+% baseHex = [
+%     "#1B5E20"; % ENF
+%     "#00838F"; % WET
+%     "#D96B00"; % CRO
+%     "#8D6E63"; % OSH
+%     "#005B96"; % WAT
+%     "#7CB342"; % GRA
+%     "#43A047"; % DBF
+%     "#5E35B1"; % MF
+%     "#C0CA33"; % BSV
+%     "#546E7A"; % URB
+%     "#E53935"; % CSH
+%     "#757575"  % NAN
+% ];
+% baseRGB = validatecolor(baseHex, 'multiple');
+% 
+% % 2. Set transparency levels for [active, inactive, unknown]
+% alphas = [1.0, 0.55, 0.25];
+% 
+% % 3. Match ecosystem labels from T_sort directly to the row order of allData
+% allData_codes = {'ENF','WET','CRO','OSH','WAT','GRA','DBF','MF','BSV','URB','CSH','NAN'}';
+% [~, loc] = ismember(allData_codes, T_sort.classesShort);
+% ecoSystems_ordered = T_sort.ecoSystems(loc); % Automatically includes 'Not recorded' for NAN
+% 
+% % 4. Build the 36 x 3 color array and place each label ONLY on the 'inactive' (2nd) wedge
+% [numRows, numCols] = size(allData);
+% colors_rowMajor = zeros(numRows * numCols, 3);
+% labels_rowMajor = strings(numRows * numCols, 1);
+% 
+% idx = 1;
+% for r = 1:numRows
+%     % Prefer column 2 ('inactive'); if 0, fall back to a non-zero sibling wedge so the label isn't lost
+%     rowVals = allData(r, :);
+%     if rowVals(2) > 0
+%         labelCol = 2;
+%     else
+%         nonZeroCols = find(rowVals > 0);
+%         labelCol = nonZeroCols(ceil(numel(nonZeroCols) / 2));
+%     end
+% 
+%     for c = 1:numCols
+%         colors_rowMajor(idx, :) = alphas(c) * baseRGB(r, :) + (1 - alphas(c)) * [1 1 1];
+%         if ~isempty(labelCol) && c == labelCol
+%             labels_rowMajor(idx) = ecoSystems_ordered{r};
+%         end
+%         idx = idx + 1;
+%     end
+% end
+% 
+% % 5. Flatten row-by-row and filter out zero-count entries
+% dataVec       = reshape(allData', [], 1);
+% nonZeroIdx    = dataVec > 0;
+% dataVec_clean = dataVec(nonZeroIdx);
+% colors_clean  = colors_rowMajor(nonZeroIdx, :);
+% labels_clean  = labels_rowMajor(nonZeroIdx);
+% 
+% % 6. Plot donut chart with custom labels only
+% innerR = 0.55;
+% d = donutchart(dataVec_clean, labels_clean);
+% d.ColorOrder  = colors_clean;
+% d.InnerRadius = innerR;
+% % d.EdgeColor   = [0.85 0.85 0.85]; % Subtle light grey line inside each triple
+% % d.LineWidth   = 0.5;
+% 
+% % old
+% d.FontSize = 22;
+% d.EdgeColor = "white";
+% d.LineWidth = 2;
+% d.LabelStyle = "name";
+% d.CenterLabel = ["Canadian" "Flux Site" "Ecosystems"];
+% d.CenterLabelFontSize = 24;
+% % d.StartAngle = -45;
+% 
+% 
+% % 7. Draw thicker dark radial lines between each ecosystem's set of three
+% drawnow; % Force MATLAB to finalize the donutchart's exact Position
+% axOverlay = axes('Position', d.Position, ...
+%                  'Color', 'none', ...
+%                  'XLim', [-1 1], 'YLim', [-1 1], ...
+%                  'DataAspectRatio', [1 1 1], ...
+%                  'Visible', 'off');
+% hold(axOverlay, 'on');
+% 
+% totalVal  = sum(dataVec_clean);
+% ecoTotals = sum(allData, 2);
+% cumAngle  = pi/2; % donutchart starts at 12 o'clock (pi/2) and goes clockwise
+% 
+% for r = 1:numRows
+%     if ecoTotals(r) > 0
+%         [xLine, yLine] = pol2cart([cumAngle, cumAngle], [innerR, 1.0]);
+%         plot(axOverlay, xLine, yLine, 'Color', '#222222', 'LineWidth', 1.8);
+%         cumAngle = cumAngle - 2 * pi * (ecoTotals(r) / totalVal);
+%     end
+% end
+% hold(axOverlay, 'off');
+% 
+% 
+% fig = figure(101);
+% clf(fig);
+% set(fig, 'Color', 'w', 'Position', [100 100 1200 500]);
+% 
+% % Create stacked bar chart
+% subplot(1,2,1);
+% 
+% % **** OLD FIGURE ****
+% % b = barh(categorical(T_sort.ecoSystems, T_sort.ecoSystems), allData, 'stacked', 'BarWidth', 0.8);
+% % % b = barh(categorical(T_sort.ecoSystems, T_sort.ecoSystems), allData, 'stacked', 'BarWidth', 0.8);
+% % 
+% % % 4. Style each segment with custom colours
+% % colors = {'#005B96', '#78AB30', '#C19A6B'};
+% % for k = 1:length(b)
+% %     b(k).FaceColor = colors{k};
+% %     b(k).EdgeColor = 'w';       % Clean white divider between segments
+% %     b(k).LineWidth = 1.2;
+% % end
+% % 
+% % % add labels, grid, and legend
+% % xlabel('Number of Flux Tower Sites', 'FontSize', 14); %, 'FontWeight', 'bold');
+% 
+% 
+% % percentVeg_rounded = round(percentVeg);
+% % mycolors = ["#8C1A66", "#D966B3", "#78AB30", "#C7E0A3", "#5B731F", "#B9E67D", "#954535", "#C19A6B",'#BEBEBE','#005B96']';
+% % % mycolors = ["#8C1A66", "#D966B3", "#78AB30", "#C7E0A3", "#5B731F", "#B9E67D", "#954535", "#C19A6B",'#005B96']'; % old, does not include URB (urban)
+% % 
+% % T = table(percentVeg_rounded,classShort,mycolors);
+% % T_sort = sortrows(T,1,'descend');
+% 
+% % 1. Define 12 base colors (one per row in allData: ENF through NAN)
+% baseHex = [
+%     "#1B5E20"; % ENF
+%     "#00838F"; % WET
+%     "#D96B00"; % CRO
+%     "#8D6E63"; % OSH
+%     "#005B96"; % WAT
+%     "#7CB342"; % GRA
+%     "#43A047"; % DBF
+%     "#5E35B1"; % MF
+%     "#C0CA33"; % BSV
+%     "#546E7A"; % URB
+%     "#E53935"; % CSH
+%     "#757575"  % NAN
+% ];
+% 
+% baseRGB = validatecolor(baseHex, 'multiple'); % Works in R2020b+ (or hex2rgb in R2024a+)
+% 
+% % 2. Set transparency levels for [active, inactive, unknown]
+% alphas = [1.0, 0.55, 0.25];
+% 
+% % 3. Build the 36 x 3 row-major color matrix
+% [numRows, numCols] = size(allData);
+% colors_rowMajor = zeros(numRows * numCols, 3);
+% 
+% idx = 1;
+% for r = 1:numRows
+%     for c = 1:numCols
+%         colors_rowMajor(idx, :) = alphas(c) * baseRGB(r, :) + (1 - alphas(c)) * [1 1 1];
+%         idx = idx + 1;
+%     end
+% end
+% 
+% % 4. Flatten allData row-by-row so subcategories stay grouped per biome
+% % Order: [ENF_active; ENF_inactive; ENF_unknown; WET_active; ...]
+% dataVec = reshape(allData', [], 1);
+% 
+% % 5. Filter out zero-value entries so empty wedges don't clutter labels or shift colors
+% nonZeroIdx = dataVec > 0;
+% dataVec_clean = dataVec(nonZeroIdx);
+% colors_clean  = colors_rowMajor(nonZeroIdx, :);
+% 
+% % 6. Create and style the donut chart
+% % fig = figure('Color', 'w');
+% d = donutchart(dataVec_clean);
+% d.ColorOrder = colors_clean;
+% d.InnerRadius = 0.55; % Adjust hole size (0 to 1)
+% 
+% d.FontSize = 22;
+% d.EdgeColor = "white";
+% d.LineWidth = 2;
+% d.LabelStyle = "name";
+% d.CenterLabel = ["Canadian" "Flux Site" "Ecosystems"];
+% d.CenterLabelFontSize = 32;
+% d.StartAngle = -45;
+% 
+% title('(a) Ecosystem Type and Operating Status', 'FontSize', 16, 'FontWeight', 'bold');
+% 
+% % grid on;
+% % set(gca, 'YDir', 'reverse');
+% % set(gca, 'YGrid', 'off', 'XGrid', 'on', 'Box', 'off');
+% % 
+% % ax = gca;
+% % ax.FontSize = 12;              % Sets X-axis tick font size
+% % % ax.YAxis.FontSize = 15;        % Increases category label font size independently
+% % % ax.YAxis.FontWeight = 'bold';  % Optional: makes category names bold
+% % 
+% % % add numbers to bars
+% % x_tips = b(end).YEndPoints;    % In barh, YEndPoints stores the horizontal tip coordinates
+% % y_tips = b(end).XEndPoints;    % In barh, XEndPoints stores the vertical bar positions
+% % 
+% % text(x_tips + 1.0, y_tips, string(T_sort.numPerClass), ...
+% %     'VerticalAlignment', 'middle', ...
+% %     'HorizontalAlignment', 'left', ...
+% %     'FontSize', 15, ...
+% %     'Color', [0.15 0.15 0.15]);
+% %     % 'FontWeight', 'bold', ...
+% %     % 'Color', [0.15 0.15 0.15]);
+% % 
+% % % Add slight padding to X-axis so the rightmost total label isn't clipped
+% % xlim([0, max(T_sort.numPerClass) * 1.12]);
+% % 
+% % legend({'Active', 'Inactive', 'Status unknown'}, ...
+% %     'Location', 'east', ...
+% %     'Color', [0.98 0.98 0.98], ...
+% %     'EdgeColor', [0.7 0.7 0.7], ...
+% %     'FontSize', 13);
 
