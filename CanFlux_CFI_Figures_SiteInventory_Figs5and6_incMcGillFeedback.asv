@@ -242,9 +242,17 @@ n_CFI_equipment = length(ind_CFI_equipment);
 ind_divide_proposed = find(strcmp(x.AmerifluxSiteID,'Proposed sites'));   % identify index dividing Ameriflux and non-Ameriflux sites in spreadsheet
 [c,d] = size(x);
 ind_newTowers = ind_divide_proposed+1:c;
+% remove David Olefeldt's proposed tower (he is not included in the proposal)
+ind_David = find(strcmp(x.PrincipalInvestigator__emailAddress_(ind_newTowers),'David Olefeldt (olefeldt@ualberta.ca)'));
+ind_newTowers(7) = [];
 n_newTowers = length(ind_newTowers);
 ind_CFI_equipment_newTowers = union(ind_CFI_equipment,ind_newTowers);
+
+% ind_CFI_equipment_newTowers = setdiff(ind_CFI_equipment_newTowers,ind_newTowers);
 n_CFI_equipment_newTowers = length(ind_CFI_equipment_newTowers);
+
+
+
 
 % CATEGORY (2) on plot: sites owned by CFI PI partners NOT requesting new
 % equipment
@@ -589,19 +597,21 @@ n_cat2 = length(common_inds4) + length(common_inds3);
 
 % Category (1a): Sites receiving proposed CFI equipment + active
 common_inds2 = intersect(ind_CFI_equipment,ind_activeSites);
-h2 = plotm(t.Latitude_degrees_(common_inds2),t.Longitude_degrees_(common_inds2),'^','MarkerSize',9,...
+h2 = plotm(t.Latitude_degrees_(common_inds2),t.Longitude_degrees_(common_inds2),'^','MarkerSize',9.5,...
     'MarkerEdgeColor',black,'MarkerFaceColor','#FF8800','LineWidth',0.8);
 
 % Category (1b): Sites receiving proposed CFI equipment + inactive
 common_inds1a = intersect(ind_CFI_equipment,ind_inactiveSites);
-h1a = plotm(t.Latitude_degrees_(common_inds1a),t.Longitude_degrees_(common_inds1a),'^','MarkerSize',9,...
-    'MarkerEdgeColor','#FF8800','MarkerFaceColor','white','LineWidth',2);
+h1a = plotm(t.Latitude_degrees_(common_inds1a),t.Longitude_degrees_(common_inds1a),'^','MarkerSize',9.5,...
+    'MarkerEdgeColor',black,'MarkerFaceColor','#FF8800','LineWidth',2);
+    % 'MarkerEdgeColor','#FF8800','MarkerFaceColor','white','LineWidth',2);
+n_cat1 = length(common_inds1a) + length(common_inds2);
 
 % Category (1c): proposed new towers (also part of "receiving CFI equipment")
 common_inds1b = ind_newTowers;
 h1b = plotm(x.Latitude_degrees_(common_inds1b),x.Longitude_degrees_(common_inds1b),'^','MarkerSize',9,...
     'MarkerEdgeColor',black,'MarkerFaceColor','#FF8800','LineWidth',0.8);
-n_cat1 = length(common_inds1a) + length(common_inds1b) + length(common_inds2);
+n_cat1b = length(common_inds1b);
 
 % legend and labels
 set(h1a,'linestyle','none')
@@ -614,12 +624,13 @@ set(h6,'linestyle','none')
 set(h8,'linestyle','none')
 set(h9,'linestyle','none')
 
-legend([h1b h3 h5 h8 h9 h10],{['CFI-PI owned sites requesting new equipment or full EC towers (' num2str(n_cat1) ')'],...
-    ['Other CFI-PI owned sites (' num2str(n_cat2) ')'],...
+legend([h1b h3 h5 h8 h9 h10],{['CFI-PI owned sites requesting new equipment (' ...
+    num2str(n_cat1) ') or full EC towers (' num2str(n_cat1b) ')'],...
+    ['Other existing CFI-PI owned sites (' num2str(n_cat2) ')'],...
     ['Sites with PI-demonstrated interest in CanFlux (' num2str(n_cat3) ')'],...
     ['Other historical sites with data available (' num2str(n_cat4) ')'],...
     ['Remaining sites (' num2str(n_cat5) ')'],...
-    'Hollow markers = inactive or status unknown'},...
+    'All hollow markers = inactive or status unknown'},...
     'FontSize',14,'Location','northeast',...
     'Color', [1 1 1 0.85], ...   % Soft off-white background
     'EdgeColor', [0.4 0.4 0.4], ...   % Crisp border line
@@ -637,13 +648,21 @@ legend([h1b h3 h5 h8 h9 h10],{['CFI-PI owned sites requesting new equipment or f
 %     'TextColor', [0.1 0.1 0.1])   % Dark grey text)
 
 n_total_WithCoords = n_Ameriflux_WithCoords + n_nonAmeriflux_WithCoords;
-str = sprintf('%d existing sites with known coordinates', n_total_WithCoords);
-n_total_withCoords_plusNewTowers = n_totalSites_withCoords + n_newTowers
+n_total_withCoords_plusNewTowers = n_totalSites_withCoords + n_newTowers;
+str1 = sprintf('%d total sites in proposed CanFlux network', n_total_withCoords_plusNewTowers);
+str2 = sprintf('%d existing sites with known coordinates', n_total_WithCoords);
 
 % Place in the bottom-left corner of the map frame
-text(0.65, 0.8, str, ...
+text(0.58, 0.72, str1, ...
     'Units', 'normalized', ...
-    'FontSize', 11, ...
+    'FontSize', 12, ...
+    'FontWeight', 'bold', ...
+    'Color', [0.15 0.15 0.15], ...
+    'EdgeColor', 'none', ...
+    'Margin', 6);
+text(0.60, 0.69, str2, ...
+    'Units', 'normalized', ...
+    'FontSize', 12, ...
     'FontWeight', 'bold', ...
     'Color', [0.15 0.15 0.15], ...
     'EdgeColor', 'none', ...
@@ -678,8 +697,9 @@ if save_fig5 == 1
     saveplotpath = fullfile(fpath, 'SiteSummary','Full_proposal_Dec2026',filetext);
     type = 'png';
     im_res = 300;
-    str_save = ['print -d' type ' -r' num2str(im_res) ' ' saveplotpath '.' type];
-    eval(str_save);
+    exportgraphics(fig, [saveplotpath '.' type], 'Resolution',im_res);
+    % str_save = ['print -d' type ' -r' num2str(im_res) ' ' saveplotpath '.' type];
+    % eval(str_save);
 end
 
 %% 4a. (FIGURE 5) Find:
@@ -832,7 +852,7 @@ allData = [n_WET_active, n_WET_inactive, n_WET_unknown;
 
 fig = figure(101);
 clf(fig);
-set(fig, 'Color', 'w', 'Position', [100 100 1200 500]);
+set(fig, 'Color', 'w', 'Position', [100 100 1500 600]);
 
 % Create stacked bar chart
 subplot(1,2,1);
@@ -848,15 +868,15 @@ for k = 1:length(b)
 end
 
 % add labels, grid, and legend
-xlabel('Number of Flux Tower Sites', 'FontSize', 14); %, 'FontWeight', 'bold');
-title('(a) Ecosystem Type and Operating Status', 'FontSize', 16, 'FontWeight', 'bold');
+xlabel('Number of Flux Tower Sites', 'FontSize', 16); %, 'FontWeight', 'bold');
+title('(a) Ecosystem Type and Operating Status', 'FontSize', 20, 'FontWeight', 'bold');
 
 grid on;
 set(gca, 'YDir', 'reverse');
 set(gca, 'YGrid', 'off', 'XGrid', 'on', 'Box', 'off');
 
 ax = gca;
-ax.FontSize = 12;              % Sets X-axis tick font size
+ax.FontSize = 16;              % Sets X-axis tick font size
 % ax.YAxis.FontSize = 15;        % Increases category label font size independently
 % ax.YAxis.FontWeight = 'bold';  % Optional: makes category names bold
 
@@ -879,7 +899,265 @@ legend({'Active', 'Inactive', 'Status unknown'}, ...
     'Location', 'east', ...
     'Color', [0.98 0.98 0.98], ...
     'EdgeColor', [0.7 0.7 0.7], ...
-    'FontSize', 13);
+    'FontSize', 16);
+
+
+%% 4b. (FIGURE 5) Find:
+%   (b) Data visibility and gas species coverage.
+
+% gas species measurements: define data
+allFluxes = t.FluxesMeasured;
+
+tmp = [];
+for i = 1:length(allFluxes)
+    tmp1 = strrep(allFluxes{i},' ','');
+    tmp2 = split(tmp1,',');
+    % tmp3 = split(tmp2,'/');
+    tmp = [tmp; tmp2];
+end
+Fluxes = unique(tmp);
+
+CO2_str = 'CO2';
+FC_str = 'FC';
+CH4_str = 'CH4';
+FCH4_str = 'FCH4';
+N2O_str = 'N2O';
+O3_str = 'O3';
+
+ind_Flux_Any = find(~cellfun(@isempty,t.FluxesMeasured));   % sites with any flux measured
+
+% CO2
+ind_1 = contains(t.FluxesMeasured,CO2_str);   % indices of sites with flux named by CO2
+ind_2 = contains(t.FluxesMeasured,FC_str);     % indices of sites with flux named by FC
+ind_CO2 = ind_1 | ind_2;                % all indices with either 'CO2' or 'FC' denoting the flux
+numFC = sum(ind_CO2);                      % number of sites with CO2 measured
+
+% CH4
+ind_3 = contains(t.FluxesMeasured,CH4_str);   % indices of sites with flux named by CH4
+ind_4 = contains(t.FluxesMeasured,FCH4_str); % indices of sites with flux named by FCH4
+ind_CH4 = ind_3 | ind_4;              % all indices with either 'CH4' or 'FCH4' denoting the flux
+numFCH4 = sum(ind_CH4);                    % number of sites with CH4 measured
+
+% N2O
+ind_N2O = contains(t.FluxesMeasured,N2O_str);   % indices of sites with flux named by FN2O or N2O
+numFN2O = sum(ind_N2O);                         % number of sites with N2O measured
+
+%O3
+% so far all sites measuring O3 (=1) also measures FC, FCH4, H, LE
+ind_O3 = contains(t.FluxesMeasured,O3_str);   % indices of sites with flux named by FO3 or O3
+numFO3 = sum(ind_O3);                         % number of sites with O3 measured
+
+% find actual indices for each flux
+ind_array_CO2 = find(ind_CO2);             % array of actual indices for sites with CO2
+ind_array_CH4 = find(ind_CH4);             % array of actual indices for sites with CH4
+ind_array_N2O = find(ind_N2O);                    % array of actual indices for sites with N2O
+ind_array_O3 = find(ind_O3);                    % array of actual indices for sites with O3
+
+% find sites with ONLY CO2 and NOT CH4
+ind_CO2_only = []; 
+for i = 1:length(ind_array_CO2)
+    ind_val = ind_array_CO2(i);
+    if sum(ismember(ind_array_CH4,ind_val)) == 0
+        ind_CO2_only(i) = ind_val;
+    else
+        ind_CO2_only(i) = NaN;
+    end
+end
+numCO2_only = sum(~isnan(ind_CO2_only));
+ind_CO2_only = ind_CO2_only(~isnan(ind_CO2_only));
+ind_CO2_only = ind_CO2_only';
+
+% so far all sites that measure CH4 also measure CO2
+ind_Flux_CO2_CH4 = ind_CO2 & ind_CH4;
+ind_array_CO2_CH4 = find(ind_Flux_CO2_CH4);
+numFluxCO2_CH4 = sum(ind_Flux_CO2_CH4);
+
+ind_Flux_CO2_N2O = ind_CO2 & ind_N2O;
+ind_array_CO2_N2O = find(ind_Flux_CO2_N2O);
+numFluxCO2_N2O = sum(ind_Flux_CO2_N2O);
+
+ind_Flux_CO2_CH4_N2O = ind_CO2 & ind_CH4 & ind_N2O;
+ind_array_CO2_CH4_N2O = find(ind_Flux_CO2_CH4_N2O);
+numFluxCO2_CH4_N2O = sum(ind_Flux_CO2_CH4_N2O);
+
+% collate data and categories
+categories = {'Sites in inventory','Active','Registered with Ameriflux','Data on Ameriflux',...
+                'Data on Ameriflux processed using FLUXNET pipeline','Measuring CH4','Measuring N2O'};
+dataFrequencies = [n_totalSites, n_activeSites, n_Ameriflux, n_Ameriflux_BASE, n_Ameriflux_Fluxnet,...
+                    numFluxCO2_CH4, numFluxCO2_N2O];
+
+% fig = figure(102);
+% clf(fig);
+% set(fig, 'Color', 'w', 'Position', [100 100 900 600]);
+
+% create the bar chart
+n_statusKnown = n_activeSites + n_inactiveSites;
+activeLabel = ['Active (of ' num2str(n_statusKnown) ' with\newlineknown status)'];
+n_gasKnown = numCO2_only + numFluxCO2_CH4 + numFN2O;
+
+CH4Label = ['Measuring CH_4 (of ' num2str(n_gasKnown) ' \newlineknown fluxes measured)'];
+N2OLabel = ['Measuring N_2O (of ' num2str(n_gasKnown) ' \newlineknown fluxes measured)'];
+
+labels = {'Sites in inventory',activeLabel,...
+          'Registered\newlinewith Ameriflux',...
+          'Data on Ameriflux',...
+          'Data on Ameriflux\newlineprocessed using\newlineFLUXNET pipeline',...
+          CH4Label,...
+          N2OLabel};
+
+% add to figure from previous section
+subplot(1,2,2);
+b = barh(labels, dataFrequencies, 'BarWidth', 0.7);
+set(gca, 'YDir', 'reverse');
+yline(5.5, '--', 'Color', [0.3 0.3 0.3], 'LineWidth', 1.5);
+
+% style each segment with custom colours
+b.FaceColor = 'flat';
+b.EdgeColor = 'none';
+
+colors = [[1 31 75]./255;
+            [3 57 108]./255;
+            [0 91 150]./255;
+            [100 151 177]./255;
+            [179 205 224]./255;
+            [47 113 61]./255;
+            [62 150 81]./255];
+b.CData = colors;
+
+xtips = b.XEndPoints;
+ytips = b.YEndPoints;
+
+% colors = {'#005B96', '#78AB30', '#C19A6B'};
+% for k = 1:length(b)
+%     b(k).FaceColor = colors{k};
+%     b(k).EdgeColor = 'w';       % Clean white divider between segments
+%     b(k).LineWidth = 1.2;
+% end
+
+% add labels, grid, and legend
+xlabel('Number of Flux Tower Sites', 'FontSize', 16); %, 'FontWeight', 'bold');
+title('(b) Data visibility and gas species coverage', 'FontSize', 20, 'FontWeight', 'bold');
+
+grid on;
+set(gca, 'YDir', 'reverse');
+set(gca, 'YGrid', 'off', 'XGrid', 'on', 'Box', 'off');
+
+ax = gca;
+ax.FontSize = 16;              % Sets X-axis tick font size
+% ax.YAxis.FontSize = 15;        % Increases category label font size independently
+% ax.YAxis.FontWeight = 'bold';  % Optional: makes category names bold
+
+% add numbers to bars
+x_tips = b(end).YEndPoints;    % In barh, YEndPoints stores the horizontal tip coordinates
+y_tips = b(end).XEndPoints;    % In barh, XEndPoints stores the vertical bar positions
+
+text(x_tips + 1.0, y_tips, string(dataFrequencies), ...
+    'VerticalAlignment', 'middle', ...
+    'HorizontalAlignment', 'left', ...
+    'FontSize', 14, ...
+    'Color', [0.15 0.15 0.15]);
+    % 'FontWeight', 'bold', ...
+    % 'Color', [0.15 0.15 0.15]);
+
+% Add slight padding to X-axis so the rightmost total label isn't clipped
+xlim([0, 200]);
+xRight = max(xlim) * 0.98;
+
+% Top section label (aligned with top bar, y = 4)
+text(xRight, 3.5, 'Data visibility', ...
+    'HorizontalAlignment', 'right', ...
+    'VerticalAlignment', 'middle', ...
+    'FontWeight', 'bold', ...
+    'FontSize', 16, ...
+    'Color', [27 54 93]./255);
+
+% Bottom section label (aligned with bottom bar, y = 1)
+text(xRight, 6.5, 'Gas coverage', ...
+    'HorizontalAlignment', 'right', ...
+    'VerticalAlignment', 'middle', ...
+    'FontWeight', 'bold', ...
+    'FontSize', 16, ...
+    'Color', [27 94 58]./255);
+
+% legend({'Active', 'Inactive', 'Status unknown'}, ...
+%     'Location', 'southeast', ...
+%     'Color', [0.98 0.98 0.98], ...
+%     'EdgeColor', [0.7 0.7 0.7], ...
+%     'FontSize', 16);
+
+save_fig6 = 0;   % 0 = no, 1 = yes
+
+if save_fig6 == 1
+        filetext = 'Fig6_CFI_Ecosystem_Data_GasCoverage';
+        saveplotpath = fullfile(fpath, 'SiteSummary','Full_proposal_Dec2026',filetext);
+        type = 'png';
+        im_res = 300;
+        exportgraphics(fig, [saveplotpath '.' type], 'Resolution',im_res);
+        % str_save = ['print -d' type ' -r' num2str(im_res) ' ' saveplotpath '.' type];
+        % eval(str_save);
+end
+
+
+%% 5. Write stats/data to csv file for spreadsheet (to share)
+
+MetricLabels = [
+    "Total Sites";
+    "Total Sites (with Coords)";
+    "Active Sites";
+    "Active Sites (with Coords)";
+    "Inactive Sites";
+    "Inactive Sites (with Coords)";
+    "Active Unknown";
+    "Active Unknown (with Coords)";
+    "Ameriflux";
+    "Ameriflux (with Coords)";
+    "Non-Ameriflux";
+    "Non-Ameriflux (with Coords)";
+    "Ameriflux BASE";
+    "Ameriflux no BASE";
+    "Ameriflux Fluxnet";
+    "Ameriflux no Fluxnet";
+    "Ecosystem Known";
+    "Ecosystem Unknown";
+    "FC";
+    "FCH4";
+    "CO2 Only";
+    "FN2O";
+    "FO3";
+    "Measured fluxes known"
+];
+
+Count = [
+    n_totalSites;
+    n_totalSites_withCoords;
+    n_activeSites;
+    n_activeSites_WithCoords;
+    n_inactiveSites;
+    n_inactiveSites_WithCoords;
+    n_activeUnknown;
+    n_activeUnknown_WithCoords;
+    n_Ameriflux;
+    n_Ameriflux_WithCoords;
+    n_nonAmeriflux;
+    n_nonAmeriflux_WithCoords;
+    n_Ameriflux_BASE;
+    n_Ameriflux_noBASE;
+    n_Ameriflux_Fluxnet;
+    n_Ameriflux_noFluxnet;
+    n_ecoKnown;
+    n_ecoUnknown;
+    numFC;
+    numFCH4;
+    numCO2_only;
+    numFN2O;
+    numFO3;
+    n_gasKnown
+];
+
+SummaryTable = table(MetricLabels, Count);
+
+writetable(SummaryTable, fullfile(fpath, 'SiteSummary', 'site_inventory_summary.csv'));
+
 
 %% OLD TESTING for donut ecosystem figure (use old code to make this for website, stick with bar chart for CFI
 % %   4a. (FIGURE 5) Find:
@@ -1252,261 +1530,4 @@ legend({'Active', 'Inactive', 'Status unknown'}, ...
 % %     'Color', [0.98 0.98 0.98], ...
 % %     'EdgeColor', [0.7 0.7 0.7], ...
 % %     'FontSize', 13);
-
-
-%% 4b. (FIGURE 5) Find:
-%   (b) Data visibility and gas species coverage.
-
-% gas species measurements: define data
-allFluxes = t.FluxesMeasured;
-
-tmp = [];
-for i = 1:length(allFluxes)
-    tmp1 = strrep(allFluxes{i},' ','');
-    tmp2 = split(tmp1,',');
-    % tmp3 = split(tmp2,'/');
-    tmp = [tmp; tmp2];
-end
-Fluxes = unique(tmp);
-
-CO2_str = 'CO2';
-FC_str = 'FC';
-CH4_str = 'CH4';
-FCH4_str = 'FCH4';
-N2O_str = 'N2O';
-O3_str = 'O3';
-
-ind_Flux_Any = find(~cellfun(@isempty,t.FluxesMeasured));   % sites with any flux measured
-
-% CO2
-ind_1 = contains(t.FluxesMeasured,CO2_str);   % indices of sites with flux named by CO2
-ind_2 = contains(t.FluxesMeasured,FC_str);     % indices of sites with flux named by FC
-ind_CO2 = ind_1 | ind_2;                % all indices with either 'CO2' or 'FC' denoting the flux
-numFC = sum(ind_CO2);                      % number of sites with CO2 measured
-
-% CH4
-ind_3 = contains(t.FluxesMeasured,CH4_str);   % indices of sites with flux named by CH4
-ind_4 = contains(t.FluxesMeasured,FCH4_str); % indices of sites with flux named by FCH4
-ind_CH4 = ind_3 | ind_4;              % all indices with either 'CH4' or 'FCH4' denoting the flux
-numFCH4 = sum(ind_CH4);                    % number of sites with CH4 measured
-
-% N2O
-ind_N2O = contains(t.FluxesMeasured,N2O_str);   % indices of sites with flux named by FN2O or N2O
-numFN2O = sum(ind_N2O);                         % number of sites with N2O measured
-
-%O3
-% so far all sites measuring O3 (=1) also measures FC, FCH4, H, LE
-ind_O3 = contains(t.FluxesMeasured,O3_str);   % indices of sites with flux named by FO3 or O3
-numFO3 = sum(ind_O3);                         % number of sites with O3 measured
-
-% find actual indices for each flux
-ind_array_CO2 = find(ind_CO2);             % array of actual indices for sites with CO2
-ind_array_CH4 = find(ind_CH4);             % array of actual indices for sites with CH4
-ind_array_N2O = find(ind_N2O);                    % array of actual indices for sites with N2O
-ind_array_O3 = find(ind_O3);                    % array of actual indices for sites with O3
-
-% find sites with ONLY CO2 and NOT CH4
-ind_CO2_only = []; 
-for i = 1:length(ind_array_CO2)
-    ind_val = ind_array_CO2(i);
-    if sum(ismember(ind_array_CH4,ind_val)) == 0
-        ind_CO2_only(i) = ind_val;
-    else
-        ind_CO2_only(i) = NaN;
-    end
-end
-numCO2_only = sum(~isnan(ind_CO2_only));
-ind_CO2_only = ind_CO2_only(~isnan(ind_CO2_only));
-ind_CO2_only = ind_CO2_only';
-
-% so far all sites that measure CH4 also measure CO2
-ind_Flux_CO2_CH4 = ind_CO2 & ind_CH4;
-ind_array_CO2_CH4 = find(ind_Flux_CO2_CH4);
-numFluxCO2_CH4 = sum(ind_Flux_CO2_CH4);
-
-ind_Flux_CO2_N2O = ind_CO2 & ind_N2O;
-ind_array_CO2_N2O = find(ind_Flux_CO2_N2O);
-numFluxCO2_N2O = sum(ind_Flux_CO2_N2O);
-
-ind_Flux_CO2_CH4_N2O = ind_CO2 & ind_CH4 & ind_N2O;
-ind_array_CO2_CH4_N2O = find(ind_Flux_CO2_CH4_N2O);
-numFluxCO2_CH4_N2O = sum(ind_Flux_CO2_CH4_N2O);
-
-% collate data and categories
-categories = {'Sites in inventory','Active','Registered with Ameriflux','Data on Ameriflux',...
-                'Data on Ameriflux processed using FLUXNET pipeline','Measuring CH4','Measuring N2O'};
-dataFrequencies = [n_totalSites, n_activeSites, n_Ameriflux, n_Ameriflux_BASE, n_Ameriflux_Fluxnet,...
-                    numFluxCO2_CH4, numFluxCO2_N2O];
-
-% fig = figure(102);
-% clf(fig);
-% set(fig, 'Color', 'w', 'Position', [100 100 900 600]);
-
-% create the bar chart
-n_statusKnown = n_activeSites + n_inactiveSites;
-activeLabel = ['Active (of ' num2str(n_statusKnown) ' with\newlineknown status)'];
-n_gasKnown = numCO2_only + numFluxCO2_CH4 + numFN2O;
-
-CH4Label = ['Measuring CH_4 (of ' num2str(n_gasKnown) ' \newlineknown fluxes measured)'];
-N2OLabel = ['Measuring N_2O (of ' num2str(n_gasKnown) ' \newlineknown fluxes measured)'];
-
-labels = {'Sites in inventory',activeLabel,...
-          'Registered\newlinewith Ameriflux',...
-          'Data on Ameriflux',...
-          'Data on Ameriflux\newlineprocessed using\newlineFLUXNET pipeline',...
-          CH4Label,...
-          N2OLabel};
-
-% add to figure from previous section
-subplot(1,2,2);
-b = barh(labels, dataFrequencies, 'BarWidth', 0.7);
-set(gca, 'YDir', 'reverse');
-yline(5.5, '--', 'Color', [0.3 0.3 0.3], 'LineWidth', 1.5);
-
-% style each segment with custom colours
-b.FaceColor = 'flat';
-b.EdgeColor = 'none';
-
-colors = [[1 31 75]./255;
-            [3 57 108]./255;
-            [0 91 150]./255;
-            [100 151 177]./255;
-            [179 205 224]./255;
-            [47 113 61]./255;
-            [62 150 81]./255];
-b.CData = colors;
-
-xtips = b.XEndPoints;
-ytips = b.YEndPoints;
-
-% colors = {'#005B96', '#78AB30', '#C19A6B'};
-% for k = 1:length(b)
-%     b(k).FaceColor = colors{k};
-%     b(k).EdgeColor = 'w';       % Clean white divider between segments
-%     b(k).LineWidth = 1.2;
-% end
-
-% add labels, grid, and legend
-xlabel('Number of Flux Tower Sites', 'FontSize', 14); %, 'FontWeight', 'bold');
-title('(b) Data visibility and gas species coverage', 'FontSize', 16, 'FontWeight', 'bold');
-
-grid on;
-set(gca, 'YDir', 'reverse');
-set(gca, 'YGrid', 'off', 'XGrid', 'on', 'Box', 'off');
-
-ax = gca;
-ax.FontSize = 12;              % Sets X-axis tick font size
-% ax.YAxis.FontSize = 15;        % Increases category label font size independently
-% ax.YAxis.FontWeight = 'bold';  % Optional: makes category names bold
-
-% add numbers to bars
-x_tips = b(end).YEndPoints;    % In barh, YEndPoints stores the horizontal tip coordinates
-y_tips = b(end).XEndPoints;    % In barh, XEndPoints stores the vertical bar positions
-
-text(x_tips + 1.0, y_tips, string(dataFrequencies), ...
-    'VerticalAlignment', 'middle', ...
-    'HorizontalAlignment', 'left', ...
-    'FontSize', 15, ...
-    'Color', [0.15 0.15 0.15]);
-    % 'FontWeight', 'bold', ...
-    % 'Color', [0.15 0.15 0.15]);
-
-% Add slight padding to X-axis so the rightmost total label isn't clipped
-xlim([0, 200]);
-xRight = max(xlim) * 0.98;
-
-% Top section label (aligned with top bar, y = 4)
-text(xRight, 3.5, 'Data visibility', ...
-    'HorizontalAlignment', 'right', ...
-    'VerticalAlignment', 'middle', ...
-    'FontWeight', 'bold', ...
-    'FontSize', 16, ...
-    'Color', [27 54 93]./255);
-
-% Bottom section label (aligned with bottom bar, y = 1)
-text(xRight, 6.5, 'Gas coverage', ...
-    'HorizontalAlignment', 'right', ...
-    'VerticalAlignment', 'middle', ...
-    'FontWeight', 'bold', ...
-    'FontSize', 16, ...
-    'Color', [27 94 58]./255);
-
-% legend({'Active', 'Inactive', 'Status unknown'}, ...
-%     'Location', 'southeast', ...
-%     'Color', [0.98 0.98 0.98], ...
-%     'EdgeColor', [0.7 0.7 0.7], ...
-%     'FontSize', 16);
-
-save_fig5 = 0;   % 0 = no, 1 = yes
-
-if save_fig5 == 1
-        filetext = 'Fig6_CFI_Ecosystem_Data_GasCoverage';
-        saveplotpath = fullfile(fpath, 'SiteSummary','Full_proposal_Dec2026',filetext);
-        type = 'png';
-        im_res = 300;
-        str_save = ['print -d' type ' -r' num2str(im_res) ' ' saveplotpath '.' type];
-        eval(str_save);
-end
-
-
-%% 5. Write stats/data to csv file for spreadsheet (to share)
-
-MetricLabels = [
-    "Total Sites";
-    "Total Sites (with Coords)";
-    "Active Sites";
-    "Active Sites (with Coords)";
-    "Inactive Sites";
-    "Inactive Sites (with Coords)";
-    "Active Unknown";
-    "Active Unknown (with Coords)";
-    "Ameriflux";
-    "Ameriflux (with Coords)";
-    "Non-Ameriflux";
-    "Non-Ameriflux (with Coords)";
-    "Ameriflux BASE";
-    "Ameriflux no BASE";
-    "Ameriflux Fluxnet";
-    "Ameriflux no Fluxnet";
-    "Ecosystem Known";
-    "Ecosystem Unknown";
-    "FC";
-    "FCH4";
-    "CO2 Only";
-    "FN2O";
-    "FO3";
-    "Measured fluxes known"
-];
-
-Count = [
-    n_totalSites;
-    n_totalSites_withCoords;
-    n_activeSites;
-    n_activeSites_WithCoords;
-    n_inactiveSites;
-    n_inactiveSites_WithCoords;
-    n_activeUnknown;
-    n_activeUnknown_WithCoords;
-    n_Ameriflux;
-    n_Ameriflux_WithCoords;
-    n_nonAmeriflux;
-    n_nonAmeriflux_WithCoords;
-    n_Ameriflux_BASE;
-    n_Ameriflux_noBASE;
-    n_Ameriflux_Fluxnet;
-    n_Ameriflux_noFluxnet;
-    n_ecoKnown;
-    n_ecoUnknown;
-    numFC;
-    numFCH4;
-    numCO2_only;
-    numFN2O;
-    numFO3;
-    n_gasKnown
-];
-
-SummaryTable = table(MetricLabels, Count);
-
-writetable(SummaryTable, fullfile(fpath, 'SiteSummary', 'site_inventory_summary.csv'));
-
 

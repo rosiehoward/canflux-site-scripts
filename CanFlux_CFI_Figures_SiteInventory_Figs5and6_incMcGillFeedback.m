@@ -527,24 +527,25 @@ end
 % NO ACTIVE sites in "not contact" + "not CFI PI" with BASE data (or rather some are unknown status)
 
 
-% Category (5a): Sites owned by PIs who have NOT shown interest + inactive + no BASE data
+% Category (5a): "Remaining" sites owned by PIs who have NOT shown interest + inactive + no BASE data
 common_inds10 = intersect(ind_NotContact_NotCFI_withCoords_noBASEdata,ind_inactiveSites_WithCoords);
 % common_inds8 = intersect(ind_sitePI_NOT_InContactList,ind_inactiveSites_WithCoords);
 h10 = plotm(t.Latitude_degrees_(common_inds10),t.Longitude_degrees_(common_inds10),'v','MarkerSize',6,...
     'MarkerEdgeColor',black,'MarkerFaceColor','white','LineWidth',1);
 hold on;
 
-% Category (5b): Sites owned by PIs who have NOT shown interest + active + no BASE data
+% Category (5b): "Remaining" sites owned by PIs who have NOT shown interest + active +
+% no BASE data -- NONE, these are all inactive (common_inds10)
 common_inds9 = intersect(ind_NotContact_NotCFI_withCoords_noBASEdata,ind_activeSites_WithCoords);
-% common_inds8 = intersect(ind_sitePI_NOT_InContactList,ind_inactiveSites_WithCoords);
-h9 = plotm(t.Latitude_degrees_(common_inds9),t.Longitude_degrees_(common_inds9),'v','MarkerSize',6,...
-    'MarkerEdgeColor',black,'MarkerFaceColor',black,'LineWidth',1);
+% % common_inds8 = intersect(ind_sitePI_NOT_InContactList,ind_inactiveSites_WithCoords);
+% h9 = plotm(t.Latitude_degrees_(common_inds9),t.Longitude_degrees_(common_inds9),'v','MarkerSize',6,...
+%     'MarkerEdgeColor',black,'MarkerFaceColor',black,'LineWidth',1);
 n_cat5 = length(common_inds10) + length(common_inds9);
 
-% Category (4a): Sites owned by PIs who have NOT shown interest + inactive + WITH BASE data
+% Category (4a): Sites owned by PIs who have NOT shown interest + inactive + status unknown + WITH BASE data
 % 15 sites, 4 of which were NOT part of Fluxnet-Canada (CF1, MA1, MA2, MA3)
-inds_inactiveAndStatusUnknown_withCoords = union(ind_inactiveSites_WithCoords,ind_activeUnknown_WithCoords);
-common_inds8 = intersect(ind_NotContact_NotCFI_withCoords_withBASEdata,inds_inactiveAndStatusUnknown_withCoords);
+ind_inactiveAndStatusUnknown_withCoords = union(ind_inactiveSites_WithCoords,ind_activeUnknown_WithCoords);
+common_inds8 = intersect(ind_NotContact_NotCFI_withCoords_withBASEdata,ind_inactiveAndStatusUnknown_withCoords);
 h8 = plotm(t.Latitude_degrees_(common_inds8),t.Longitude_degrees_(common_inds8),'v','MarkerSize',6,...
     'MarkerEdgeColor',red,'MarkerFaceColor','white','LineWidth',1);
 n_cat4 = length(common_inds8);
@@ -555,27 +556,28 @@ n_cat4 = length(common_inds8);
 % h7 = plotm(t.Latitude_degrees_(common_inds7),t.Longitude_degrees_(common_inds7),'v','MarkerSize',6,...
 %     'MarkerEdgeColor',red,'MarkerFaceColor',black,'LineWidth',0.8);
 
-% Category (3a): Sites owned by PIs who HAVE shown interest + inactive
-common_inds6 = intersect(ind_contactOnly_NoCFI,ind_inactiveSites_WithCoords);
+% Category (3a): Sites owned by PIs who HAVE shown interest + inactive + status unknown
+common_inds6 = intersect(ind_contactOnly_NoCFI,ind_inactiveAndStatusUnknown_withCoords);
+% common_inds6 = intersect(ind_contactOnly_NoCFI,ind_inactiveSites_WithCoords);
 % common_inds6 = intersect(ind_sitePI_InContactList,ind_inactiveSites);
-h6 = plotm(t.Latitude_degrees_(common_inds6),t.Longitude_degrees_(common_inds6),'o','MarkerSize',8,...
+h6 = plotm(t.Latitude_degrees_(common_inds6),t.Longitude_degrees_(common_inds6),'o','MarkerSize',9,...
     'MarkerEdgeColor',blue,'MarkerFaceColor','white','LineWidth',2.5);
 
 % Category (3b): Sites owned by PIs who HAVE shown interest + active
 common_inds5 = intersect(ind_contactOnly_NoCFI,ind_activeSites_WithCoords);
 % common_inds5 = intersect(ind_sitePI_InContactList,ind_activeSites);
-h5 = plotm(t.Latitude_degrees_(common_inds5),t.Longitude_degrees_(common_inds5),'o','MarkerSize',8,...
+h5 = plotm(t.Latitude_degrees_(common_inds5),t.Longitude_degrees_(common_inds5),'o','MarkerSize',9,...
     'MarkerEdgeColor',black,'MarkerFaceColor',blue,'LineWidth',0.8);
 n_cat3 = length(common_inds6) + length(common_inds5);
 
 % Category (2a): Sites owned by CFI PIs (proposal partners) + inactive
 common_inds4 = intersect(ind_sitePI_CFI_PI_withCoords_noNewEquip,ind_inactiveSites_WithCoords);
-h4 = plotm(t.Latitude_degrees_(common_inds4),t.Longitude_degrees_(common_inds4),'square','MarkerSize',9.5,...
+h4 = plotm(t.Latitude_degrees_(common_inds4),t.Longitude_degrees_(common_inds4),'square','MarkerSize',9,...
     'MarkerEdgeColor',green,'MarkerFaceColor','white','LineWidth',2);
 
 % Category (2b): Sites owned by CFI PIs (proposal partners) + active
 common_inds3 = intersect(ind_sitePI_CFI_PI_withCoords_noNewEquip,ind_activeSites_WithCoords);
-h3 = plotm(t.Latitude_degrees_(common_inds3),t.Longitude_degrees_(common_inds3),'square','MarkerSize',9.5,...
+h3 = plotm(t.Latitude_degrees_(common_inds3),t.Longitude_degrees_(common_inds3),'square','MarkerSize',9,...
     'MarkerEdgeColor',black,'MarkerFaceColor',green,'LineWidth',0.8);
 n_cat2 = length(common_inds4) + length(common_inds3);
 
@@ -597,18 +599,19 @@ n_cat2 = length(common_inds4) + length(common_inds3);
 
 % Category (1a): Sites receiving proposed CFI equipment + active
 common_inds2 = intersect(ind_CFI_equipment,ind_activeSites);
-h2 = plotm(t.Latitude_degrees_(common_inds2),t.Longitude_degrees_(common_inds2),'^','MarkerSize',9,...
+h2 = plotm(t.Latitude_degrees_(common_inds2),t.Longitude_degrees_(common_inds2),'^','MarkerSize',9.5,...
     'MarkerEdgeColor',black,'MarkerFaceColor','#FF8800','LineWidth',0.8);
 
 % Category (1b): Sites receiving proposed CFI equipment + inactive
 common_inds1a = intersect(ind_CFI_equipment,ind_inactiveSites);
-h1a = plotm(t.Latitude_degrees_(common_inds1a),t.Longitude_degrees_(common_inds1a),'^','MarkerSize',9,...
-    'MarkerEdgeColor','#FF8800','MarkerFaceColor','white','LineWidth',2);
+h1a = plotm(t.Latitude_degrees_(common_inds1a),t.Longitude_degrees_(common_inds1a),'^','MarkerSize',9.5,...
+    'MarkerEdgeColor',black,'MarkerFaceColor','#FF8800','LineWidth',2);
+    % 'MarkerEdgeColor','#FF8800','MarkerFaceColor','white','LineWidth',2);
 n_cat1 = length(common_inds1a) + length(common_inds2);
 
 % Category (1c): proposed new towers (also part of "receiving CFI equipment")
 common_inds1b = ind_newTowers;
-h1b = plotm(x.Latitude_degrees_(common_inds1b),x.Longitude_degrees_(common_inds1b),'^','MarkerSize',9,...
+h1b = plotm(x.Latitude_degrees_(common_inds1b),x.Longitude_degrees_(common_inds1b),'^','MarkerSize',9.5,...
     'MarkerEdgeColor',black,'MarkerFaceColor','#FF8800','LineWidth',0.8);
 n_cat1b = length(common_inds1b);
 
@@ -621,15 +624,15 @@ set(h5,'linestyle','none')
 set(h6,'linestyle','none')
 % set(h7,'linestyle','none')
 set(h8,'linestyle','none')
-set(h9,'linestyle','none')
+set(h10,'linestyle','none')
 
-legend([h1b h3 h5 h8 h9 h10],{['CFI-PI owned sites requesting new equipment (' ...
+legend([h1b h3 h5 h8 h10 h4],{['CFI-PI owned sites requesting new equipment (' ...
     num2str(n_cat1) ') or full EC towers (' num2str(n_cat1b) ')'],...
     ['Other existing CFI-PI owned sites (' num2str(n_cat2) ')'],...
     ['Sites with PI-demonstrated interest in CanFlux (' num2str(n_cat3) ')'],...
     ['Other historical sites with data available (' num2str(n_cat4) ')'],...
     ['Remaining sites (' num2str(n_cat5) ')'],...
-    'All hollow markers = inactive or status unknown'},...
+    '(All hollow markers = inactive or status unknown)'},...
     'FontSize',14,'Location','northeast',...
     'Color', [1 1 1 0.85], ...   % Soft off-white background
     'EdgeColor', [0.4 0.4 0.4], ...   % Crisp border line
